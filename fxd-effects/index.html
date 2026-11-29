@@ -86,20 +86,23 @@ footer{margin:110px 0 0;border-top:1px solid var(--line);padding:28px 0 40px;fon
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 footer a{color:var(--ink2);text-decoration:none}
 /* the effects, by group */
-.grps{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:40px 0 0}
-.grp{background:var(--body);padding:24px}
-.grp-h{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--g);padding:14px 0 0}
+.rows{margin:40px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:48px}
+.grp-h{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:2px solid var(--g);padding:14px 0 0}
 .grp-h h3{font:600 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
-.grp-h span{font:400 32px/1 var(--disp);color:var(--g)}
-.grp img{display:block;width:100%;height:auto;margin:16px 0 0;border:1px solid var(--line);background:#050505}
-.grp ul{list-style:none;margin:16px 0 0;display:grid;gap:10px}
-.grp li b{display:block;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.fx{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--line);cursor:pointer;transition:border-color .15s,background .15s}
-.fx b{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.grp-r{display:flex;align-items:center;gap:8px}
+.grp-r span{font:400 32px/1 var(--disp);color:var(--g);margin-right:8px}
+.nav-b{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink2);font:400 16px/1 var(--mono)}
+.nav-b:hover,.nav-b:focus-visible{color:var(--ink);border-color:var(--g)}
+.nav-b:disabled{opacity:.3;cursor:default;border-color:var(--line)}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:16px 0 14px;scrollbar-width:thin;scrollbar-color:#333 transparent;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{height:6px}.strip::-webkit-scrollbar-thumb{background:#333}
+.fx{all:unset;box-sizing:border-box;flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;cursor:pointer}
+.fx img{display:block;height:260px;width:auto;max-width:none;border:1px solid var(--line);background:#050505;transition:transform .2s,border-color .2s,box-shadow .2s}
+.fx b{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);transition:color .2s}
+.fx b::after{content:"+";color:var(--g)}
 .fx span{display:none}
-.fx::after{content:"+";font:400 16px/1 var(--mono);color:var(--g)}
-.fx:hover,.fx:focus-visible{border-color:var(--g);background:#141416}
-.grp ul{gap:6px}
+.fx:hover img,.fx:focus-visible img{transform:translateY(-4px);border-color:var(--g);box-shadow:0 12px 32px -12px var(--g)}
+.fx:hover b,.fx:focus-visible b{color:var(--ink)}
 .fxp{margin:auto;width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--body);color:var(--ink);border:1px solid var(--line);border-top:2px solid var(--g);padding:26px 24px 24px}
 .fxp::backdrop{background:rgba(0,0,0,.72)}
 .fxp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
@@ -139,7 +142,9 @@ footer a{color:var(--ink2);text-decoration:none}
 .faq summary{cursor:pointer;font-weight:600}
 .faq p{color:var(--ink2);margin:10px 0 0;max-width:760px}
 @media (max-width:900px){
-  .grps,.buy{grid-template-columns:1fr}
+  .buy{grid-template-columns:1fr}
+  .fx img{height:190px}
+  .nav-b{display:none}
   .cmp td:not(:first-child){width:auto}
   .grid,.steps{grid-template-columns:1fr}
   .specs{grid-template-columns:repeat(2,1fr)}
@@ -183,46 +188,82 @@ footer a{color:var(--ink2);text-decoration:none}
     <p class="kicker"><b>01</b> The effects</p>
     <h2 id="e-h">35 effects and Prism EQ+</h2>
     <p class="sub">Every effect is a native CLAP plugin with its own window: all its controls, double-click to reset, and low CPU when nothing is playing. Shown here as they look in FX Devices.</p>
-    <div class="grps">
+    <div class="rows">
     <div class="grp" style="--g:#49cc85">
-      <div class="grp-h"><h3>Dynamics</h3><span>5</span></div>
-      <img src="/fx-devices/img/effects/groups/dynamics.png" alt="The dynamics effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Vocals, drum bus, mix bus glue, or upward compression to bring up quiet detail."><b>FXD Compressor</b><span>Several models from clean to coloured, a live transfer curve you can redraw, Upward mode, sidechain HPF, stereo or mid-side, and Auto Gain.</span></button></li><li><button type="button" class="fx" data-use="Cleaning up drum mics, tightening or softening hits, and keyed ducking."><b>FXD Transient Gate</b><span>Gate, expander and ducker with a transient shaper on top. LEARN sets the threshold from your audio, and it takes an external key.</span></button></li><li><button type="button" class="fx" data-use="The last plugin on a master, hitting a loudness target without overs."><b>FXD Limiter</b><span>Mastering true-peak limiter with lookahead and auto release, metering loudness against a target you pick.</span></button></li><li><button type="button" class="fx" data-use="Taming one band without touching the rest, or lifting quiet bands upward."><b>FXD Multiband</b><span>Multiband dynamics with downward and upward ratios per band.</span></button></li><li><button type="button" class="fx" data-use="Harsh s and t sounds on vocals, and sharp highs on cymbals or guitars."><b>FXD DeEsser</b><span>Voice and all-round modes, band, wide or spectral reduction, lookahead and a listen switch.</span></button></li></ul>
+      <div class="grp-h"><h3>Dynamics</h3><div class="grp-r"><span>5</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Dynamics left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Dynamics right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Vocals, drum bus, mix bus glue, or upward compression to bring up quiet detail."><img src="/fx-devices/img/effects/each/compressor.webp" width="940" height="488" alt="FXD Compressor" loading="lazy" decoding="async"><b>FXD Compressor</b><span>Several models from clean to coloured, a live transfer curve you can redraw, Upward mode, sidechain HPF, stereo or mid-side, and Auto Gain.</span></button>
+        <button type="button" class="fx" data-use="Cleaning up drum mics, tightening or softening hits, and keyed ducking."><img src="/fx-devices/img/effects/each/transient-gate.webp" width="836" height="488" alt="FXD Transient Gate" loading="lazy" decoding="async"><b>FXD Transient Gate</b><span>Gate, expander and ducker with a transient shaper on top. LEARN sets the threshold from your audio, and it takes an external key.</span></button>
+        <button type="button" class="fx" data-use="The last plugin on a master, hitting a loudness target without overs."><img src="/fx-devices/img/effects/each/limiter.webp" width="848" height="488" alt="FXD Limiter" loading="lazy" decoding="async"><b>FXD Limiter</b><span>Mastering true-peak limiter with lookahead and auto release, metering loudness against a target you pick.</span></button>
+        <button type="button" class="fx" data-use="Taming one band without touching the rest, or lifting quiet bands upward."><img src="/fx-devices/img/effects/each/multiband.webp" width="1068" height="488" alt="FXD Multiband" loading="lazy" decoding="async"><b>FXD Multiband</b><span>Multiband dynamics with downward and upward ratios per band.</span></button>
+        <button type="button" class="fx" data-use="Harsh s and t sounds on vocals, and sharp highs on cymbals or guitars."><img src="/fx-devices/img/effects/each/deesser.webp" width="716" height="488" alt="FXD DeEsser" loading="lazy" decoding="async"><b>FXD DeEsser</b><span>Voice and all-round modes, band, wide or spectral reduction, lookahead and a listen switch.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#f08a4b">
-      <div class="grp-h"><h3>Saturation and colour</h3><span>9</span></div>
-      <img src="/fx-devices/img/effects/groups/saturation.png" alt="The saturation and colour effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Warmth on anything, from subtle console colour to heavy fuzz."><b>FXD Analog Drive</b><span>Tube, transformer, console, fuzz, push-pull and diode stages with bias, asymmetry and power-supply sag.</span></button></li><li><button type="button" class="fx" data-use="Sound design: your own distortion shapes, folds and wraps."><b>FXD Waveshaper</b><span>Draw your own transfer curve, then clip, fold or wrap it, with oversampling, bloom and slew.</span></button></li><li><button type="button" class="fx" data-use="Making a clean sound feel old, worn or broken with one knob."><b>FXD Patina</b><span>A chain of character modules, from drive and tape to glitch and noise, under one Age knob.</span></button></li><li><button type="button" class="fx" data-use="Tape glue and warmth on busses, or obvious lo-fi tape character."><b>FXD Tape Machine</b><span>Record and playback stages with bias, head bump, azimuth, crosstalk, wow, flutter and hiss.</span></button></li><li><button type="button" class="fx" data-use="The grit of old drum machines and samplers on drums and loops."><b>FXD Vintage Sampler</b><span>Old sampler converters: bit depth, sample rate, anti-alias filters, jitter and dropouts.</span></button></li><li><button type="button" class="fx" data-use="Turning a sound into a pitched tone, drones and frozen textures."><b>FXD Cycle</b><span>Captures one cycle of the incoming pitch and shapes it, or freezes it into a held tone.</span></button></li><li><button type="button" class="fx" data-use="Metallic, bell-like or growling FM tones that stay in key."><b>FXD Pitch FM</b><span>FM that locks to the pitch you play into it, with Scale Lock so the sidebands land in key.</span></button></li><li><button type="button" class="fx" data-use="Bass and 808s that disappear on laptops and phones."><b>FXD Bass Enhancer</b><span>Adds harmonics above the low end so bass reads on small speakers.</span></button></li><li><button type="button" class="fx" data-use="Granular clouds, shimmering pads and glitchy textures from any source."><b>FXD Particles</b><span>Breaks the input into grains and scatters them in time and pitch, with freeze and tuning.</span></button></li></ul>
+      <div class="grp-h"><h3>Saturation and colour</h3><div class="grp-r"><span>9</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Saturation and colour left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Saturation and colour right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Warmth on anything, from subtle console colour to heavy fuzz."><img src="/fx-devices/img/effects/each/analog-drive.webp" width="844" height="488" alt="FXD Analog Drive" loading="lazy" decoding="async"><b>FXD Analog Drive</b><span>Tube, transformer, console, fuzz, push-pull and diode stages with bias, asymmetry and power-supply sag.</span></button>
+        <button type="button" class="fx" data-use="Sound design: your own distortion shapes, folds and wraps."><img src="/fx-devices/img/effects/each/waveshaper.webp" width="1044" height="488" alt="FXD Waveshaper" loading="lazy" decoding="async"><b>FXD Waveshaper</b><span>Draw your own transfer curve, then clip, fold or wrap it, with oversampling, bloom and slew.</span></button>
+        <button type="button" class="fx" data-use="Making a clean sound feel old, worn or broken with one knob."><img src="/fx-devices/img/effects/each/patina.webp" width="744" height="488" alt="FXD Patina" loading="lazy" decoding="async"><b>FXD Patina</b><span>A chain of character modules, from drive and tape to glitch and noise, under one Age knob.</span></button>
+        <button type="button" class="fx" data-use="Tape glue and warmth on busses, or obvious lo-fi tape character."><img src="/fx-devices/img/effects/each/tape-machine.webp" width="844" height="488" alt="FXD Tape Machine" loading="lazy" decoding="async"><b>FXD Tape Machine</b><span>Record and playback stages with bias, head bump, azimuth, crosstalk, wow, flutter and hiss.</span></button>
+        <button type="button" class="fx" data-use="The grit of old drum machines and samplers on drums and loops."><img src="/fx-devices/img/effects/each/vintage-sampler.webp" width="744" height="488" alt="FXD Vintage Sampler" loading="lazy" decoding="async"><b>FXD Vintage Sampler</b><span>Old sampler converters: bit depth, sample rate, anti-alias filters, jitter and dropouts.</span></button>
+        <button type="button" class="fx" data-use="Turning a sound into a pitched tone, drones and frozen textures."><img src="/fx-devices/img/effects/each/cycle.webp" width="616" height="488" alt="FXD Cycle" loading="lazy" decoding="async"><b>FXD Cycle</b><span>Captures one cycle of the incoming pitch and shapes it, or freezes it into a held tone.</span></button>
+        <button type="button" class="fx" data-use="Metallic, bell-like or growling FM tones that stay in key."><img src="/fx-devices/img/effects/each/pitch-fm.webp" width="696" height="488" alt="FXD Pitch FM" loading="lazy" decoding="async"><b>FXD Pitch FM</b><span>FM that locks to the pitch you play into it, with Scale Lock so the sidebands land in key.</span></button>
+        <button type="button" class="fx" data-use="Bass and 808s that disappear on laptops and phones."><img src="/fx-devices/img/effects/each/bass-enhancer.webp" width="956" height="488" alt="FXD Bass Enhancer" loading="lazy" decoding="async"><b>FXD Bass Enhancer</b><span>Adds harmonics above the low end so bass reads on small speakers.</span></button>
+        <button type="button" class="fx" data-use="Granular clouds, shimmering pads and glitchy textures from any source."><img src="/fx-devices/img/effects/each/particles.webp" width="1236" height="488" alt="FXD Particles" loading="lazy" decoding="async"><b>FXD Particles</b><span>Breaks the input into grains and scatters them in time and pitch, with freeze and tuning.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#f2668b">
-      <div class="grp-h"><h3>Filters and tone</h3><span>4</span></div>
-      <img src="/fx-devices/img/effects/groups/filters-pitch.png" alt="The filters and tone effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Synth-style sweeps, auto-wah and driven filter tones."><b>FXD Analog Filter</b><span>Ladder, MS-20, SEM, diode and wah filters with drive, an envelope follower and an LFO.</span></button></li><li><button type="button" class="fx" data-use="Quick tonal balance on a mix or bus without setting up an EQ."><b>FXD Poise</b><span>Adaptive tone shaper that keeps a mix balanced against a target curve.</span></button></li><li><button type="button" class="fx" data-use="Classic swirl and motion on guitars, keys and pads."><b>FXD Sweep</b><span>Phaser, flanger, chorus and vibe in one.</span></button></li><li><button type="button" class="fx" data-use="Octave layers, detune and vocal pitch changes that keep the voice natural."><b>FXD Pitch Shifter</b><span>Clean or fast pitch shifting with formant control.</span></button></li></ul>
+      <div class="grp-h"><h3>Filters and tone</h3><div class="grp-r"><span>4</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Filters and tone left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Filters and tone right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Synth-style sweeps, auto-wah and driven filter tones."><img src="/fx-devices/img/effects/each/analog-filter.webp" width="844" height="488" alt="FXD Analog Filter" loading="lazy" decoding="async"><b>FXD Analog Filter</b><span>Ladder, MS-20, SEM, diode and wah filters with drive, an envelope follower and an LFO.</span></button>
+        <button type="button" class="fx" data-use="Quick tonal balance on a mix or bus without setting up an EQ."><img src="/fx-devices/img/effects/each/poise.webp" width="744" height="488" alt="FXD Poise" loading="lazy" decoding="async"><b>FXD Poise</b><span>Adaptive tone shaper that keeps a mix balanced against a target curve.</span></button>
+        <button type="button" class="fx" data-use="Classic swirl and motion on guitars, keys and pads."><img src="/fx-devices/img/effects/each/sweep.webp" width="616" height="488" alt="FXD Sweep" loading="lazy" decoding="async"><b>FXD Sweep</b><span>Phaser, flanger, chorus and vibe in one.</span></button>
+        <button type="button" class="fx" data-use="Octave layers, detune and vocal pitch changes that keep the voice natural."><img src="/fx-devices/img/effects/each/pitch-shifter.webp" width="776" height="488" alt="FXD Pitch Shifter" loading="lazy" decoding="async"><b>FXD Pitch Shifter</b><span>Clean or fast pitch shifting with formant control.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#ff9a3c">
-      <div class="grp-h"><h3>Modulation</h3><span>5</span></div>
-      <img src="/fx-devices/img/effects/groups/modulation.png" alt="The modulation effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Width and shimmer, from subtle doubling to dense swarms."><b>FXD Kaleido Chorus</b><span>Eight chorus characters, from Classic and Dimension to Swarm and Crystal, with tempo sync.</span></button></li><li><button type="button" class="fx" data-use="Vintage analog chorus warmth on keys, synths and guitars."><b>FXD Bucket Brigade</b><span>Bucket-brigade chorus modelled on classic hardware, with clock noise and grit.</span></button></li><li><button type="button" class="fx" data-use="Lo-fi wobble, worn tape and vinyl, and tape-stop effects."><b>FXD Wow Flutter</b><span>Tape and vinyl pitch wobble, plus motor drag, stalls and tape stops.</span></button></li><li><button type="button" class="fx" data-use="Rhythmic movement, tremolo and stereo motion in time with the song."><b>FXD Auto Pan</b><span>Auto pan and tremolo with drawn LFO shapes, tempo sync and an envelope follower.</span></button></li><li><button type="button" class="fx" data-use="Inharmonic, metallic sounds, barber-pole effects and subtle detune."><b>FXD Frequency Shifter</b><span>Shifts every frequency by the same number of Hz, with feedback and delay.</span></button></li></ul>
+      <div class="grp-h"><h3>Modulation</h3><div class="grp-r"><span>5</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Modulation left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Modulation right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Width and shimmer, from subtle doubling to dense swarms."><img src="/fx-devices/img/effects/each/kaleido-chorus.webp" width="1116" height="488" alt="FXD Kaleido Chorus" loading="lazy" decoding="async"><b>FXD Kaleido Chorus</b><span>Eight chorus characters, from Classic and Dimension to Swarm and Crystal, with tempo sync.</span></button>
+        <button type="button" class="fx" data-use="Vintage analog chorus warmth on keys, synths and guitars."><img src="/fx-devices/img/effects/each/bucket-brigade.webp" width="844" height="488" alt="FXD Bucket Brigade" loading="lazy" decoding="async"><b>FXD Bucket Brigade</b><span>Bucket-brigade chorus modelled on classic hardware, with clock noise and grit.</span></button>
+        <button type="button" class="fx" data-use="Lo-fi wobble, worn tape and vinyl, and tape-stop effects."><img src="/fx-devices/img/effects/each/wow-flutter.webp" width="844" height="488" alt="FXD Wow Flutter" loading="lazy" decoding="async"><b>FXD Wow Flutter</b><span>Tape and vinyl pitch wobble, plus motor drag, stalls and tape stops.</span></button>
+        <button type="button" class="fx" data-use="Rhythmic movement, tremolo and stereo motion in time with the song."><img src="/fx-devices/img/effects/each/auto-pan.webp" width="696" height="488" alt="FXD Auto Pan" loading="lazy" decoding="async"><b>FXD Auto Pan</b><span>Auto pan and tremolo with drawn LFO shapes, tempo sync and an envelope follower.</span></button>
+        <button type="button" class="fx" data-use="Inharmonic, metallic sounds, barber-pole effects and subtle detune."><img src="/fx-devices/img/effects/each/frequency-shifter.webp" width="776" height="488" alt="FXD Frequency Shifter" loading="lazy" decoding="async"><b>FXD Frequency Shifter</b><span>Shifts every frequency by the same number of Hz, with feedback and delay.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#a98bff">
-      <div class="grp-h"><h3>Delay and reverb</h3><span>6</span></div>
-      <img src="/fx-devices/img/effects/groups/delay-reverb.png" alt="The delay and reverb effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Everything from slapback to creative, pitched and reversed echo throws."><b>FXD Delay</b><span>Stereo, ping-pong and cross delays with filters, drive, pitch, reverse, freeze and ducking in the loop.</span></button></li><li><button type="button" class="fx" data-use="Classic reverb types with a vintage character."><b>FXD Vintage Space</b><span>Room, hall, chamber, plate, spring and echo, with freeze.</span></button></li><li><button type="button" class="fx" data-use="Huge ambient tails and pitched pads behind vocals and guitars."><b>FXD Shimmer</b><span>Shimmer reverb with two pitch voices, grit, ring and motion.</span></button></li><li><button type="button" class="fx" data-use="Real spaces from impulse responses, and strange new ones made from them."><b>FXD Imprint</b><span>Convolution reverb that stretches, scrubs and reshapes the impulse, and captures new ones.</span></button></li><li><button type="button" class="fx" data-use="Transitions, fills and stutter edits that follow the tempo."><b>FXD Tape Glitch</b><span>Tempo-synced stutters, reverses, tape stops and half-speed.</span></button></li><li><button type="button" class="fx" data-use="Reshaping drums and one-shots, and turning loops into new grooves."><b>FXD Splinter</b><span>Splits a sound into hit, tone and noise, then spreads and re-times each part.</span></button></li></ul>
+      <div class="grp-h"><h3>Delay and reverb</h3><div class="grp-r"><span>6</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Delay and reverb left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Delay and reverb right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Everything from slapback to creative, pitched and reversed echo throws."><img src="/fx-devices/img/effects/each/delay.webp" width="1036" height="488" alt="FXD Delay" loading="lazy" decoding="async"><b>FXD Delay</b><span>Stereo, ping-pong and cross delays with filters, drive, pitch, reverse, freeze and ducking in the loop.</span></button>
+        <button type="button" class="fx" data-use="Classic reverb types with a vintage character."><img src="/fx-devices/img/effects/each/vintage-space.webp" width="844" height="488" alt="FXD Vintage Space" loading="lazy" decoding="async"><b>FXD Vintage Space</b><span>Room, hall, chamber, plate, spring and echo, with freeze.</span></button>
+        <button type="button" class="fx" data-use="Huge ambient tails and pitched pads behind vocals and guitars."><img src="/fx-devices/img/effects/each/shimmer.webp" width="616" height="488" alt="FXD Shimmer" loading="lazy" decoding="async"><b>FXD Shimmer</b><span>Shimmer reverb with two pitch voices, grit, ring and motion.</span></button>
+        <button type="button" class="fx" data-use="Real spaces from impulse responses, and strange new ones made from them."><img src="/fx-devices/img/effects/each/imprint.webp" width="1156" height="488" alt="FXD Imprint" loading="lazy" decoding="async"><b>FXD Imprint</b><span>Convolution reverb that stretches, scrubs and reshapes the impulse, and captures new ones.</span></button>
+        <button type="button" class="fx" data-use="Transitions, fills and stutter edits that follow the tempo."><img src="/fx-devices/img/effects/each/tape-glitch.webp" width="944" height="488" alt="FXD Tape Glitch" loading="lazy" decoding="async"><b>FXD Tape Glitch</b><span>Tempo-synced stutters, reverses, tape stops and half-speed.</span></button>
+        <button type="button" class="fx" data-use="Reshaping drums and one-shots, and turning loops into new grooves."><img src="/fx-devices/img/effects/each/splinter.webp" width="996" height="488" alt="FXD Splinter" loading="lazy" decoding="async"><b>FXD Splinter</b><span>Splits a sound into hit, tone and noise, then spreads and re-times each part.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#7fd6c2">
-      <div class="grp-h"><h3>Restoration</h3><span>3</span></div>
-      <img src="/fx-devices/img/effects/groups/restoration.png" alt="The restoration effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Dialogue, podcasts and vocals recorded in untreated rooms."><b>FXD Dereverb</b><span>Removes room sound. LEARN fits it to your recording.</span></button></li><li><button type="button" class="fx" data-use="Cleaning hiss, hum and room noise from voice and instrument recordings."><b>FXD Denoise</b><span>Neural, spectral and noise-print modes for hiss, hum and background noise.</span></button></li><li><button type="button" class="fx" data-use="Adding a record-player feel to beats, loops and intros."><b>FXD Surface Noise</b><span>Adds vinyl and shellac surface noise: crackle, pops, rumble, hum and static.</span></button></li></ul>
+      <div class="grp-h"><h3>Restoration</h3><div class="grp-r"><span>3</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Restoration left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Restoration right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Dialogue, podcasts and vocals recorded in untreated rooms."><img src="/fx-devices/img/effects/each/dereverb.webp" width="716" height="488" alt="FXD Dereverb" loading="lazy" decoding="async"><b>FXD Dereverb</b><span>Removes room sound. LEARN fits it to your recording.</span></button>
+        <button type="button" class="fx" data-use="Cleaning hiss, hum and room noise from voice and instrument recordings."><img src="/fx-devices/img/effects/each/denoise.webp" width="716" height="488" alt="FXD Denoise" loading="lazy" decoding="async"><b>FXD Denoise</b><span>Neural, spectral and noise-print modes for hiss, hum and background noise.</span></button>
+        <button type="button" class="fx" data-use="Adding a record-player feel to beats, loops and intros."><img src="/fx-devices/img/effects/each/surface-noise.webp" width="944" height="488" alt="FXD Surface Noise" loading="lazy" decoding="async"><b>FXD Surface Noise</b><span>Adds vinyl and shellac surface noise: crackle, pops, rumble, hum and static.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#c6a2ff">
-      <div class="grp-h"><h3>Mixing tools</h3><span>3</span></div>
-      <img src="/fx-devices/img/effects/groups/mixing.png" alt="The mixing tools effects in FX Devices" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Gain staging, fixing phase and stereo problems, and checking mono."><b>FXD Utility</b><span>Gain, balance, width, mid and side, bass mono, channel swap and polarity, with a goniometer.</span></button></li><li><button type="button" class="fx" data-use="Wider synths, pads and guitars that still hold up in mono."><b>FXD Widener</b><span>Several widening methods, with a correlation guard and bass mono.</span></button></li><li><button type="button" class="fx" data-use="Robot voices and talkbox leads."><b>FXD Vocoder</b><span>Classic and talkbox vocoders with a built-in synth carrier, or a sidechain carrier.</span></button></li></ul>
+      <div class="grp-h"><h3>Mixing tools</h3><div class="grp-r"><span>3</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Mixing tools left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Mixing tools right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Gain staging, fixing phase and stereo problems, and checking mono."><img src="/fx-devices/img/effects/each/utility.webp" width="796" height="488" alt="FXD Utility" loading="lazy" decoding="async"><b>FXD Utility</b><span>Gain, balance, width, mid and side, bass mono, channel swap and polarity, with a goniometer.</span></button>
+        <button type="button" class="fx" data-use="Wider synths, pads and guitars that still hold up in mono."><img src="/fx-devices/img/effects/each/widener.webp" width="616" height="488" alt="FXD Widener" loading="lazy" decoding="async"><b>FXD Widener</b><span>Several widening methods, with a correlation guard and bass mono.</span></button>
+        <button type="button" class="fx" data-use="Robot voices and talkbox leads."><img src="/fx-devices/img/effects/each/vocoder.webp" width="1028" height="488" alt="FXD Vocoder" loading="lazy" decoding="async"><b>FXD Vocoder</b><span>Classic and talkbox vocoders with a built-in synth carrier, or a sidechain carrier.</span></button>
+      </div>
     </div>
     <div class="grp" style="--g:#d8ff6f">
-      <div class="grp-h"><h3>Included</h3><span>+1</span></div>
-      <img src="/prism-eq/prism-eq.webp" alt="Prism EQ" loading="lazy">
-      <ul><li><button type="button" class="fx" data-use="Mixing EQ that also does sound design: shaped filters, analog colour and moving bands."><b>Prism EQ+</b><span>Prism EQ plus creative filter shapes, analog models per band, drawn dynamics curves and band LFOs.</span></button></li></ul>
+      <div class="grp-h"><h3>Included</h3><div class="grp-r"><span>+1</span><button type="button" class="nav-b" data-dir="-1" aria-label="Scroll Included left">&larr;</button><button type="button" class="nav-b" data-dir="1" aria-label="Scroll Included right">&rarr;</button></div></div>
+      <div class="strip">
+        <button type="button" class="fx" data-use="Mixing EQ that also does sound design: shaped filters, analog colour and moving bands."><img src="/prism-eq/prism-eq.webp" width="1600" height="866" alt="Prism EQ+" loading="lazy" decoding="async"><b>Prism EQ+</b><span>Prism EQ plus creative filter shapes, analog models per band, drawn dynamics curves and band LFOs.</span></button>
+      </div>
     </div>
     </div>
   </section>
@@ -359,6 +400,15 @@ footer a{color:var(--ink2);text-decoration:none}
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
   });
   dlg.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(at - 1); else if (e.key === 'ArrowRight') show(at + 1); });
+  Array.prototype.forEach.call(document.querySelectorAll('.grp'), function (g) {
+    var s = g.querySelector('.strip'), nb = g.querySelectorAll('.nav-b');
+    function upd() { nb[0].disabled = s.scrollLeft < 4; nb[1].disabled = s.scrollLeft + s.clientWidth > s.scrollWidth - 4; }
+    Array.prototype.forEach.call(nb, function (b) {
+      b.addEventListener('click', function () { s.scrollBy({ left: +b.getAttribute('data-dir') * s.clientWidth * 0.8, behavior: 'smooth' }); });
+    });
+    s.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+    Array.prototype.forEach.call(s.querySelectorAll('img'), function (i) { i.addEventListener('load', upd); });
+  });
   dlg.addEventListener('close', function () { var b = fx[at]; if (b) b.focus(); });
 })();
 </script>

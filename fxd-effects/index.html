@@ -100,11 +100,14 @@ footer a{color:var(--ink2);text-decoration:none}
 .fx::after{content:"+";font:400 16px/1 var(--mono);color:var(--g)}
 .fx:hover,.fx:focus-visible{border-color:var(--g);background:#141416}
 .grp ul{gap:6px}
-.fxp{margin:auto;width:min(520px,calc(100% - 32px));background:var(--body);color:var(--ink);border:1px solid var(--line);border-top:2px solid var(--g);padding:26px 24px 24px}
+.fxp{margin:auto;width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--body);color:var(--ink);border:1px solid var(--line);border-top:2px solid var(--g);padding:26px 24px 24px}
 .fxp::backdrop{background:rgba(0,0,0,.72)}
 .fxp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
 .fxp-x{all:unset;cursor:pointer;font:400 22px/1 var(--mono);color:var(--ink2);padding:2px 6px}
 .fxp-x:hover,.fxp-x:focus-visible{color:var(--ink)}
+.fxp-img{display:block;width:100%;height:auto;margin:16px 0 0;border:1px solid var(--line);background:#050505}
+.fxp-img[hidden]{display:none}
+.fxp-more p{color:var(--ink);font-size:15px}
 .fxp h3{font:400 clamp(30px,6vw,44px)/1.05 var(--disp);text-transform:uppercase;margin:14px 0 0}
 .fxp p{color:var(--ink2);margin:14px 0 0}
 .fxp .fxp-use{color:var(--ink);border-top:1px solid var(--line);padding:14px 0 0;margin:18px 0 0;font-size:15px}
@@ -312,10 +315,13 @@ footer a{color:var(--ink2);text-decoration:none}
     <span><a href="/fx-devices">FX Devices</a> · <a href="/prism-eq">Prism EQ</a> · <a href="/pricing">Pricing</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
   </div>
 </footer>
+<script src="/fxd-effects/effects.js"></script>
 <dialog class="fxp" id="fxp" aria-labelledby="fxp-n">
   <div class="fxp-top"><span id="fxp-g"></span><button type="button" class="fxp-x" id="fxp-x" aria-label="Close">&times;</button></div>
   <h3 id="fxp-n"></h3>
+  <img class="fxp-img" id="fxp-i" alt="" hidden>
   <p id="fxp-d"></p>
+  <div class="fxp-more" id="fxp-m"></div>
   <p class="fxp-use"><b>Good for</b><span id="fxp-u"></span></p>
   <div class="fxp-nav"><button type="button" id="fxp-p">&larr; Prev</button><button type="button" id="fxp-nx">Next &rarr;</button></div>
 </dialog>
@@ -332,6 +338,15 @@ footer a{color:var(--ink2);text-decoration:none}
     $('fxp-n').textContent = b.querySelector('b').textContent;
     $('fxp-d').textContent = b.querySelector('span').textContent;
     $('fxp-u').textContent = b.getAttribute('data-use');
+    var name = $('fxp-n').textContent, info = (window.FXD_EFFECT_INFO || {})[name] || [], m = $('fxp-m'), img = $('fxp-i');
+    m.textContent = '';
+    info.forEach(function (t) { var q = document.createElement('p'); q.textContent = t; m.appendChild(q); });
+    img.hidden = false;
+    img.onerror = function () { img.hidden = true; };
+    img.src = name === 'Prism EQ+' ? '/prism-eq/prism-eq.webp'
+      : '/fx-devices/img/effects/each/' + name.replace(/^FXD /, '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '') + '.webp';
+    img.alt = name + ' in FX Devices';
+    dlg.scrollTop = 0;
     if (!dlg.open) dlg.showModal();
   }
   fx.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });

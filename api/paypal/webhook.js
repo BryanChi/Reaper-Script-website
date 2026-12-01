@@ -61,6 +61,22 @@ function parseCustomId(customId) {
 	return { product, discount: discount && sigOk ? discount : null, badDiscount: !discount || !sigOk };
 }
 
+// Why an order can't get a key (its product, discount or amount), or null when it's fine. unit = the
+// order's purchase unit; capture = its capture once paid (null before: the order's own amount).
+function orderProblem(unit, capture) {
+	// Which script, and with which discount (the order's custom_id); none = Vertical FX List
+	const { product, discount, badDiscount } = parseCustomId(unit.custom_id);
+	if (!product) return { status: 400, json: { ok: false, error: 'Unknown product' } };
+	if (badDiscount) return { status: 400, json: { ok: false, error: 'The discount on this order is not valid' } };
+	const amount = capture?.amount?.value || unit.amount?.value;
+	const currency = capture?.amount?.currency_code || unit.amount?.currency_code;
+	const price = PRODUCTS[product].price && priceFor(product, discount);
+	if (currency !== 'USD' || !price || Number(amount) + 1e-9 < Number(price)) {
+		return { status: 402, json: { ok: false, error: `The amount ${capture ? 'paid' : 'of this order'} doesn't match the ${PRODUCTS[product].name} price` } };
+	}
+	return null;
+}
+
 function quote(body) {
 	const product = normalizeProduct(body.product);
 	if (!product || !PRODUCTS[product].price) return { status: 400, json: { ok: false, error: 'Unknown product' } };
@@ -137,8 +153,15 @@ module.exports = async function handler(req, res) {
 	try {
 		const token = await paypalToken();
 		order = await fetchOrder(orderId, token);
-		// Orders the server created are approved in the browser and captured here
+		// Orders the server created are approved in the browser and captured here. The product, discount
+		// and amount are checked first, so an order that wouldn't get a key is never charged (a tampered
+		// order, or a price changed while someone was in the checkout).
 		if (order.status === 'APPROVED') {
+			const bad = orderProblem(order.purchase_units?.[0] || {}, null);
+			if (bad) {
+				console.error('PayPal order not captured:', { orderId, error: bad.json.error });
+				return res.status(bad.status).json(bad.json);
+			}
 			const cap = await paypalApi(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, token, {
 				method: 'POST', body: {}, headers: { 'PayPal-Request-Id': 'capture-' + orderId }
 			});
@@ -158,23 +181,13 @@ module.exports = async function handler(req, res) {
 		return res.status(402).json({ ok: false, error: 'This order has not been paid' });
 	}
 
-	// Which script was bought, and with which discount (the order's custom_id); none = Vertical FX List
-	const { product, discount, badDiscount } = parseCustomId(unit.custom_id);
-	if (!product) {
-		return res.status(400).json({ ok: false, error: 'Unknown product' });
+	const bad = orderProblem(unit, capture);
+	if (bad) {
+		console.error('PayPal order refused:', { orderId, error: bad.json.error });
+		return res.status(bad.status).json(bad.json);
 	}
-	if (badDiscount) {
-		return res.status(400).json({ ok: false, error: 'The discount on this order is not valid' });
-	}
+	const { product, discount } = parseCustomId(unit.custom_id);
 	const productName = PRODUCTS[product].name;
-
-	const amount = capture.amount?.value || unit.amount?.value;
-	const currency = capture.amount?.currency_code || unit.amount?.currency_code;
-	const price = PRODUCTS[product].price && priceFor(product, discount);
-	if (currency !== 'USD' || !price || Number(amount) + 1e-9 < Number(price)) {
-		console.error('PayPal amount mismatch:', { orderId, product, amount, currency, price });
-		return res.status(402).json({ ok: false, error: `The amount paid doesn't match the ${productName} price` });
-	}
 
 	// Where the key goes: the account a waiting script signed in with (the buyer came from the
 	// script's /link page, which passes its code along), else the buyer's site account when signed

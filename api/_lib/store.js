@@ -115,6 +115,10 @@ async function memStartTrial(email, product) {
 
 	const now = Date.now();
 	const existing = store.trials[memTrialId(normalized, product)];
+	if (!existing) {
+		const other = await acceptedTrial(normalized, product);
+		if (other) return trialFromElsewhere(other);
+	}
 	if (existing) {
 		const active = now < existing.expiresAt;
 		return {
@@ -194,6 +198,47 @@ async function memVerifyLicense(licenseKey, deviceId, product) {
 	return { ok: false, status: 'invalid', reason: 'License not found' };
 }
 
+// The trial this email already had of a product whose license this one takes (FXD Effects takes FX
+// Devices'), or null. FX Devices' trial already unlocked FXD Effects, so once it's over FXD Effects
+// gets no fresh trial of its own (bryan, 2026-12-04: when the trial is over and there's no license,
+// the effects stop).
+async function acceptedTrial(email, product) {
+	const also = PRODUCTS[product] && PRODUCTS[product].acceptsLicenseOf;
+	if (!also || !also.length) return null;
+	if (!supabase) {
+		const store = getMemoryStore();
+		for (const id of also) {
+			const t = store.trials[memTrialId(email, id)];
+			if (t) return { product: id, expiresAt: t.expiresAt, licenseKey: t.licenseKey || null };
+		}
+		return null;
+	}
+	const { data, error } = await supabase.from('trials').select('*').eq('email', email).in('product', also);
+	if (error || !data || !data.length) return null;
+	const t = data.sort((a, b) => new Date(b.expires_at).getTime() - new Date(a.expires_at).getTime())[0];
+	return { product: t.product, expiresAt: new Date(t.expires_at).getTime(), licenseKey: t.license_key || null };
+}
+
+// Whether this email has had a trial of this product (or of one whose license it takes): the /link
+// page then offers no "Start a free trial"
+async function trialUsed(email, productInput) {
+	const normalized = normalizeEmail(email);
+	const product = normalizeProduct(productInput);
+	if (!normalized || !product) return false;
+	if (await acceptedTrial(normalized, product)) return true;
+	if (!supabase) return !!getMemoryStore().trials[memTrialId(normalized, product)];
+	const { data, error } = await supabase.from('trials').select('*').eq('email', normalized).eq('product', product).maybeSingle();
+	return !error && !!data;
+}
+
+// An FXD Effects trial for an email that already had FX Devices' (see acceptedTrial): that one, while
+// it runs (its key unlocks FXD Effects), else none
+function trialFromElsewhere(t) {
+	if (Date.now() < t.expiresAt && t.licenseKey) return { ok: true, status: 'trial', expiresAt: t.expiresAt, licenseKey: t.licenseKey, message: 'Trial already active' };
+	return { ok: true, status: 'expired', expiresAt: t.expiresAt, licenseKey: null,
+		message: `Your ${productName(t.product)} trial, which included this, has ended` };
+}
+
 async function startTrial(email, productInput) {
 	const normalized = normalizeEmail(email);
 	if (!normalized) return { ok: false, error: 'Email required' };
@@ -249,6 +294,11 @@ async function startTrial(email, productInput) {
 			licenseKey: licenseKey,
 			message: active ? 'Trial already active' : 'Trial expired'
 		};
+	}
+
+	if (!trialErr && !trialRow) {
+		const other = await acceptedTrial(normalized, product);
+		if (other) return trialFromElsewhere(other);
 	}
 
 	const licenseKey = generateLicenseKey();
@@ -1136,7 +1186,8 @@ async function confirmLink(userCodeInput, accessToken) {
 	if (!usable && new Date(row.expires_at).getTime() < Date.now() + LINK_BUY_TTL_MS) {
 		await updateLinkRow(row, { expires_at: iso(Date.now() + LINK_BUY_TTL_MS) });
 	}
-	return { ok: true, email, product, productName: productName(product), hasLicense: usable, licenseStatus: lic.status || 'inactive' };
+	return { ok: true, email, product, productName: productName(product), hasLicense: usable, licenseStatus: lic.status || 'inactive',
+		trialUsed: usable ? false : await trialUsed(email, product) };
 }
 
 // From the /link page when the account has no license yet: starts the trial for the signed-in
@@ -1327,6 +1378,7 @@ module.exports = {
 	linkStartTrial,
 	pollLink,
 	startTrial,
+	trialUsed,
 	activateLicense,
 	issuePurchaseLicense,
 	emailFromAccessToken,

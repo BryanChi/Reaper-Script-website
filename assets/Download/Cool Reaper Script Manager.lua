@@ -1,11 +1,13 @@
 -- @description Cool Reaper Script Manager
--- @version 3.19.0
+-- @version 3.20.0
 -- @author bryan
 -- @about
 --   Installs, updates and licenses Cool Reaper Scripts (Vertical FX List, FX Devices, its plugins and
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
+--   3.20.0: install several at once: tick the cards you want and click Install selected at the top,
+--          or Install all there for everything your licenses, trials and the free ones cover.
 --   3.19.0: FXD Effects can be bought on its own: its card sits at the top of Plugins with its own
 --          Sign in / free trial and Buy. An FX Devices license or trial still unlocks it (and Prism
 --          EQ+) with no second sign-in.
@@ -81,7 +83,7 @@
 
 local r = reaper
 
-local VERSION = '3.19.0'
+local VERSION = '3.20.0'
 local SITE = 'https://www.coolreaperscripts.com'
 local API = SITE .. '/api/scripts'
 local VERIFY_URL = SITE .. '/api/license/verify'
@@ -1385,6 +1387,7 @@ EnsureFonts()
 ---------------------------------------------------------------------------------------------------
 
 local S = {
+  sel = {}, -- the cards ticked for Install selected (S.TickBox)
   email = r.GetExtState(EXT, 'email'),
   msg = nil,                 -- { kind = 'err'|'ok'|'info'|'warn', text } under the title
   busy = nil,                -- { label, fn, frames, co }: one step that waits on the site, after its label drew
@@ -2941,13 +2944,14 @@ local function ProductCard(p, x, y, w)
   local cy = y + CARD_PY
   local busy = S.job ~= nil or S.busy ~= nil
 
-  -- name and license badge
+  -- tick box (not installed yet), name and license badge
   local fa = F_Anton(26)
-  Txt(dl, fa, 26, ix, cy - 2, P.ink, p.name:upper())
+  local tx = ix + S.TickBox(dl, p, ix, cy + 6)
+  Txt(dl, fa, 26, tx, cy - 2, P.ink, p.name:upper())
   local label, clr = StatusBadge(p)
-  Badge(dl, ix + TextW(p.name:upper(), fa) + 14, cy + 6, label, clr)
+  Badge(dl, tx + TextW(p.name:upper(), fa) + 14, cy + 6, label, clr)
   if p.lic and p.lic.offline then
-    Mono_Caps(dl, 10, ix + TextW(p.name:upper(), fa) + 14 + Badge_W(label) + 10, cy + 11, P.ink3, 'offline')
+    Mono_Caps(dl, 10, tx + TextW(p.name:upper(), fa) + 14 + Badge_W(label) + 10, cy + 11, P.ink3, 'offline')
   end
 
   -- buttons on the right: Buy (when not owned), then install / update / reinstall
@@ -3112,6 +3116,8 @@ local function JsfxCard(p, x, y, w, rowH)
       end
     end
   end
+  -- (before the picture's own click area, so a click on the box ticks it)
+  S.TickBox(dl, p, px + 8, py + 8)
   if p.pageUrl then
     local clicked, hov = Hit('##prev' .. p.id, px, py, pw, ph)
     if hov then im.SetTooltip(ctx, 'See ' .. p.name .. ' in action') end
@@ -3223,6 +3229,71 @@ local function ExtensionsCard(x, y, w)
   return CardH.ext
 end
 
+-- Several at once (3.20): a tick box on every card that isn't installed yet, "Install selected (N)" at
+-- the top for the ticked ones, and "Install all (N)" there for everything missing that a license, trial
+-- or free download covers, across Scripts, Plugins and JSFX. They go through the same queue as a
+-- section's Install all (QueueTick). (S fields, in a do block: the main chunk is at the 200-local limit)
+do
+  -- not installed, not coming with something installed, and a key (or free) that covers it
+  function S.Installable(p)
+    if p.installed or Parent(p) then return false end
+    ShareLicense(p)
+    return p.free or HasValidKey(p) or false
+  end
+  -- scripts first, then plugins, then JSFX (FX Devices before its effects)
+  function S.Ordered(pick)
+    local out = {}
+    for _, kind in ipairs({ false, 'clap', 'jsfx' }) do
+      for _, p in ipairs(S.products) do
+        if (p.kind or false) == kind and pick(p) then out[#out + 1] = p end
+      end
+    end
+    return out
+  end
+  function S.QueueAll(list)
+    if #list == 0 then return end
+    for _, p in ipairs(list) do p.choice = NewestIncluded(p) or 1; S.sel[p.id] = nil end
+    S.updateAll = list
+  end
+  -- a card's tick box (only while it isn't installed); returns its width with the gap after it
+  function S.TickBox(dl, p, x, y)
+    if p.installed or Parent(p) then S.sel[p.id] = nil return 0 end
+    local sz, on = 16, S.sel[p.id]
+    local busy = S.job ~= nil or S.busy ~= nil or S.updateAll ~= nil
+    local clicked, hov = Hit('##sel' .. p.id, x, y, sz, sz, busy)
+    if clicked then S.sel[p.id] = not on or nil end
+    im.DrawList_AddRectFilled(dl, x, y, x + sz, y + sz, on and P.acc or 0x000000B0)
+    im.DrawList_AddRect(dl, x, y, x + sz, y + sz, on and P.acc or hov and 0xFFFFFFC0 or P.line2)
+    if on then
+      im.DrawList_AddLine(dl, x + 4, y + 8.5, x + 7, y + 11.5, 0x000000FF, 2)
+      im.DrawList_AddLine(dl, x + 7, y + 11.5, x + 12.5, y + 5, 0x000000FF, 2)
+    end
+    return sz + 10
+  end
+  -- the row at the top: Install selected / Install all; returns its height
+  function S.BulkBar(px, y, w)
+    if not S.loaded or S.job or S.busy or S.updateAll then return 0 end
+    local sel = S.Ordered(function(p) return S.sel[p.id] and not p.installed end)
+    local all = S.Ordered(S.Installable)
+    if #sel == 0 and #all == 0 then return 0 end
+    local bx = px
+    if #sel > 0 then
+      local label = 'Install selected (' .. #sel .. ')'
+      local bw = Btn_W(label)
+      if Btn('##bulksel', label, bx, y, 'go', bw) then S.QueueAll(sel) end
+      bx = bx + bw + 8
+      if Btn('##bulkclear', 'Clear', bx, y, 'ghost', Btn_W('Clear')) then S.sel = {} end
+      bx = bx + Btn_W('Clear') + 8
+    end
+    if #all > 0 then
+      local label = 'Install all (' .. #all .. ')'
+      local bw = Btn_W(label)
+      if Btn('##bulkall', label, px + w - bw, y, #sel > 0 and 'ghost' or 'go', bw) then S.QueueAll(all) end
+    end
+    return BTN_H + 18
+  end
+end
+
 local function Content(cx, cy, avail)
   local dl = im.GetWindowDrawList(ctx)
   local w = math.min(avail - PAD * 2, 640)
@@ -3291,6 +3362,7 @@ local function Content(cx, cy, avail)
     y = y + BTN_H + 14
   end
 
+  y = y + S.BulkBar(px, y, w)
   -- scripts first, then plugins and JSFX (smaller cards with a GUI preview), then the extensions
   local n = 0
   for _, p in ipairs(S.products) do ShareLicense(p) end

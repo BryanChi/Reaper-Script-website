@@ -6,7 +6,8 @@
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
---   3.20.1: after an install, says to restart the script if it's open (FX Devices: Restart in its top bar).
+--   3.20.1: after updating FX Devices while it's open, a popup offers to restart it (1.0 beta 17 and
+--          later; older ones are asked to close and reopen it). Other scripts say to rerun them.
 --   3.20.0: install several at once: tick the cards you want and click Install selected at the top,
 --          or Install all there for everything your licenses, trials and the free ones cover.
 --   3.19.0: FXD Effects can be bought on its own: its card sits at the top of Plugins with its own
@@ -2339,13 +2340,17 @@ local function FinishInstall(job)
     p.msg = { kind = 'ok', title = title, folders = InstallFolders(p), steps = {
       main and Exists(main) and ('Run it from the Action List: "Script: ' .. main:match('([^/\\]+)$') .. '".') or nil,
       -- a copy that's open keeps running the old code until it starts again
-      main and Exists(main) and (p.id == 'fx-devices'
-        and 'If FX Devices is open, click Restart in its top bar (or close it and run it again) to use the new version.'
-        or ('If ' .. p.name .. ' is open, close it and run it again to use the new version.')) or nil,
+      -- (FX Devices gets a popup for it instead, BG.RestartPopup)
+      main and Exists(main) and p.id ~= 'fx-devices'
+        and ('If ' .. p.name .. ' is open, close it and run it again to use the new version.') or nil,
       'Update it later in ' .. p.name .. '\'s settings > Scripts and updates.',
     }, note = skipped }
   else
     p.msg = { kind = 'warn', text = ('Installed %d of %d files; %d failed. Install again to retry.\n'):format(#job.queue - #job.failed, #job.queue, #job.failed) .. table.concat(lines, '\n') }
+  end
+  -- FX Devices open while it was updated: it runs the old version until it starts again
+  if ok and p.id == 'fx-devices' and BG.FxdRunning() then
+    S.restartAsk = { ver = job.ref ~= p.branch and job.ref or nil, can = r.GetExtState('FXDEVICES', 'Restartable') == '1' }
   end
   S.job = nil
   S.loose = nil
@@ -3476,6 +3481,74 @@ end
 -- Frame
 ---------------------------------------------------------------------------------------------------
 
+-- After FX Devices was updated while it's open: a popup to restart it. A copy that can be restarted
+-- (it sets FXDEVICES / Restartable, 1.0 beta 17 and later) closes when its action runs again, so
+-- Restart runs the action, waits until it has stopped, then runs it once more. Older copies are
+-- closed and opened again by the person.
+do
+  function BG.FxdCmd()
+    local a = r.GetExtState('FXDEVICES', 'Action')
+    if a == '' then return 0 end
+    return r.NamedCommandLookup(a:sub(1, 1) == '_' and a or ('_' .. a))
+  end
+  function BG.FxdRunning()
+    local cmd = BG.FxdCmd()
+    return cmd ~= 0 and r.GetToggleCommandStateEx(0, cmd) == 1
+  end
+  function BG.RestartFxd()
+    local cmd = BG.FxdCmd()
+    if cmd == 0 then return end
+    r.Main_OnCommand(cmd, 0) -- closes it
+    local t0, off = r.time_precise(), nil
+    local function Wait() -- (its own defer chain, so closing this window doesn't stop it)
+      local now = r.time_precise()
+      if r.GetToggleCommandStateEx(0, cmd) ~= 1 then
+        off = off or now
+        if now - off > 0.3 then r.Main_OnCommand(cmd, 0) return end -- the new version
+      end
+      if now - t0 < 8 then r.defer(Wait) end
+    end
+    r.defer(Wait)
+  end
+  function BG.RestartPopup()
+    local a, wr = S.restartAsk, S.winRect
+    if not a or not wr then return end
+    local W, PAD = 460, 26
+    local title = 'FX Devices updated' .. (a.ver and (' to ' .. a.ver) or '')
+    local text = 'FX Devices is open and still runs the version it started with. '
+      .. (a.can and 'Restart it to use the new one.' or 'Close FX Devices and open it again to use the new one.')
+    local lines = Wrap(text, F.body, W - PAD * 2)
+    local H = PAD + 24 + 12 + #lines * 18 + 22 + BTN_H + PAD
+    im.SetNextWindowPos(ctx, wr[1] + wr[3] / 2, wr[2] + wr[4] / 2, im.Cond_Always, 0.5, 0.5)
+    im.SetNextWindowSize(ctx, W, H, im.Cond_Always)
+    im.SetNextWindowFocus(ctx)
+    local visible = im.Begin(ctx, 'FX Devices updated##CRSRestartFxd', nil,
+      im.WindowFlags_NoTitleBar | im.WindowFlags_NoResize | im.WindowFlags_NoDocking | im.WindowFlags_NoMove
+      | im.WindowFlags_NoScrollbar | im.WindowFlags_NoSavedSettings | im.WindowFlags_NoCollapse)
+    if not visible then return end
+    local x, y = im.GetWindowPos(ctx)
+    local dl = im.GetWindowDrawList(ctx)
+    im.DrawList_AddRect(dl, x, y, x + W, y + H, P.acc, 0, 0, 1)
+    im.DrawList_AddRectFilled(dl, x, y, x + 3, y + H, P.acc)
+    Txt(dl, F.bodyB, 20, x + PAD, y + PAD, P.ink, title)
+    local ty = y + PAD + 24 + 12
+    for _, l in ipairs(lines) do Txt(dl, F.body, 13, x + PAD, ty, P.ink2, l); ty = ty + 18 end
+    local by = ty + 22
+    if a.can then
+      local rw, lw = Btn_W('Restart FX Devices'), Btn_W('Later')
+      if Btn('##crsrestartgo', 'Restart FX Devices', x + W - PAD - rw, by, 'go', rw) then
+        S.restartAsk = nil
+        BG.RestartFxd()
+      end
+      if Btn('##crsrestartlater', 'Later', x + W - PAD - rw - 8 - lw, by, 'ghost', lw) then S.restartAsk = nil end
+    else
+      local ow = math.max(90, Btn_W('OK'))
+      if Btn('##crsrestartok', 'OK', x + W - PAD - ow, by, 'go', ow) then S.restartAsk = nil end
+    end
+    im.End(ctx)
+  end
+end
+
 local function Frame()
   BG.FontsTick()
   BG.UploadTick()
@@ -3530,6 +3603,7 @@ local function Frame()
     local x, y = im.GetWindowPos(ctx)
     local w, h = im.GetWindowSize(ctx)
     local dl = im.GetWindowDrawList(ctx)
+    S.winRect = { x, y, w, h }
     -- the site's column guides
     for k = 1, 5 do
       local gx = math.floor(x + w * k / 6) + 0.5
@@ -3548,6 +3622,7 @@ local function Frame()
     end
     im.End(ctx)
   end
+  BG.RestartPopup()
   im.PopFont(ctx)
   Widgets_Pop()
   im.PopStyleColor(ctx, 7)

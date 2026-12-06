@@ -1,11 +1,12 @@
 -- @description Cool Reaper Script Manager
--- @version 3.20.0
+-- @version 3.20.1
 -- @author bryan
 -- @about
 --   Installs, updates and licenses Cool Reaper Scripts (Vertical FX List, FX Devices, its plugins and
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
+--   3.20.1: after an install, says to restart the script if it's open (FX Devices: Restart in its top bar).
 --   3.20.0: install several at once: tick the cards you want and click Install selected at the top,
 --          or Install all there for everything your licenses, trials and the free ones cover.
 --   3.19.0: FXD Effects can be bought on its own: its card sits at the top of Plugins with its own
@@ -83,7 +84,7 @@
 
 local r = reaper
 
-local VERSION = '3.20.0'
+local VERSION = '3.20.1'
 local SITE = 'https://www.coolreaperscripts.com'
 local API = SITE .. '/api/scripts'
 local VERIFY_URL = SITE .. '/api/license/verify'
@@ -2337,6 +2338,10 @@ local function FinishInstall(job)
   elseif ok then
     p.msg = { kind = 'ok', title = title, folders = InstallFolders(p), steps = {
       main and Exists(main) and ('Run it from the Action List: "Script: ' .. main:match('([^/\\]+)$') .. '".') or nil,
+      -- a copy that's open keeps running the old code until it starts again
+      main and Exists(main) and (p.id == 'fx-devices'
+        and 'If FX Devices is open, click Restart in its top bar (or close it and run it again) to use the new version.'
+        or ('If ' .. p.name .. ' is open, close it and run it again to use the new version.')) or nil,
       'Update it later in ' .. p.name .. '\'s settings > Scripts and updates.',
     }, note = skipped }
   else

@@ -2,13 +2,12 @@
    Off until PIXEL_ID is set (Meta Events Manager > Data sources > the pixel's ID).
    Visitors in Europe (by time zone) see a small Allow / No thanks bar first, and nothing loads
    for anyone who sends Global Privacy Control. Pages and checkouts report through window.crsTrack:
-     crsTrack('Lead', {...})       Script Manager download (the start of the free trial)
-     crsTrack('StartTrial', {...})  trial started on the site
+     crsTrack('StartTrial', {...})  Script Manager download (where the free trial starts) or the site's trial form
      crsTrack('InitiateCheckout', {...}) / crsTrack('Purchase', {value, currency}, orderId)
    The order id is sent as eventID, so a later server-side Conversions API event can be de-duplicated. */
 (function () {
   'use strict';
-  const PIXEL_ID = '';
+  const PIXEL_ID = '4159077324310098';
   const KEY = 'crs-ads-consent';
   const queue = [];
   let ready = false;
@@ -48,12 +47,14 @@
   };
   const PRODUCT_OF_PAGE = { '/fx-devices': 'fx-devices', '/fxd-effects': 'fxd-effects', '/vertical-fx-list': 'vertical-fx-list', '/prism-eq': 'prism-eq' };
 
-  // The free trial starts with the Script Manager download, so that click is the lead
+  // The free trial starts with the Script Manager download, so that click counts as StartTrial
+  // (the Meta Sales campaign optimises for it; Lead is only offered to Leads campaigns)
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href*="Cool%20Reaper%20Script%20Manager.lua"], a[href*="Cool Reaper Script Manager.lua"]');
     if (!a) return;
     const product = PRODUCT_OF_PAGE[location.pathname.replace(/\/+$/, '')] || 'script-manager';
-    window.crsTrack('Lead', { content_name: product, content_category: 'trial download' });
+    const value = { 'fx-devices': 93, 'fxd-effects': 59, 'vertical-fx-list': 89 }[product];
+    window.crsTrack('StartTrial', { content_ids: [product], content_name: product, content_category: 'trial download', value: 0, currency: 'USD', predicted_ltv: value || 0 });
   }, true);
 
   function inEurope() {

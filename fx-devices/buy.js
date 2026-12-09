@@ -93,6 +93,8 @@
   const priceEl = $('price');
   const wasEl = $('was');
   const codeSay = (text, cls) => { codeMsg.textContent = text || ''; codeMsg.className = 'buy-code-msg' + (cls ? ' ' + cls : ''); };
+  // Meta ads measurement (assets/meta-pixel.js; does nothing when it isn't on the page or is off)
+  const track = (name, data, id) => { if (window.crsTrack) window.crsTrack(name, data, id); };
   const setPrice = p => { priceEl.textContent = String(p).replace(/\.00$/, ''); wasEl.hidden = p === C.list; };
   async function api(body) {
     const resp = await fetch('/api/paypal/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -125,7 +127,10 @@
     host.textContent = '';
     window.paypal.Buttons({
       style: { layout: 'vertical', color: 'white', shape: 'rect', label: 'pay', height: 48 },
-      createOrder: () => api({ action: 'create', product: C.product, code }).then(j => j.id, err => {
+      createOrder: () => api({ action: 'create', product: C.product, code }).then(j => {
+        track('InitiateCheckout', { content_ids: [C.product], content_name: C.name, content_type: 'product', value: Number(priceEl.textContent) || Number(C.list), currency: 'USD' });
+        return j.id;
+      }, err => {
         say(`Could not start the checkout: ${err.message}`, true);
         throw err;
       }),
@@ -138,6 +143,7 @@
           say(`The key didn't arrive: ${err.message}. If PayPal charged you, email us with PayPal order ${data.orderID} and we'll send it.`, true);
           return;
         }
+        track('Purchase', { content_ids: [C.product], content_name: C.name, content_type: 'product', value: Number(priceEl.textContent) || Number(C.list), currency: 'USD' }, data.orderID);
         codeForm.hidden = true;
         codeSay('');
         showKey(json);

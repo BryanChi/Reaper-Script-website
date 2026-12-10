@@ -1,13 +1,16 @@
-/* Meta (Facebook/Instagram) pixel, to measure the Meta ads for FX Devices and FXD Effects.
+/* Ad measurement for FX Devices and FXD Effects: Meta (Facebook/Instagram) pixel + Google Ads tag (YouTube ads).
    Off until PIXEL_ID is set (Meta Events Manager > Data sources > the pixel's ID).
    Visitors in Europe (by time zone) see a small Allow / No thanks bar first, and nothing loads
    for anyone who sends Global Privacy Control. Pages and checkouts report through window.crsTrack:
      crsTrack('StartTrial', {...})  Script Manager download (where the free trial starts) or the site's trial form
      crsTrack('InitiateCheckout', {...}) / crsTrack('Purchase', {value, currency}, orderId)
-   The order id is sent as eventID, so a later server-side Conversions API event can be de-duplicated. */
+   The order id is sent as eventID, so a later server-side Conversions API event can be de-duplicated.
+   Google Ads gets the same two conversions: StartTrial -> "FXD trial download", Purchase -> "CRS purchase". */
 (function () {
   'use strict';
   const PIXEL_ID = '4159077324310098';
+  const GADS_ID = 'AW-819123957';  // Google Ads account 392-654-8149
+  const GADS_LABEL = { StartTrial: 'mTdsCP_AlMkdEPWty4YD', Purchase: 'OoTACILBlMkdEPWty4YD' };
   const KEY = 'crs-ads-consent';
   const queue = [];
   let ready = false;
@@ -22,6 +25,26 @@
   function send(name, data, eventId) {
     const how = STANDARD.indexOf(name) >= 0 ? 'track' : 'trackCustom';
     window.fbq(how, name, data || {}, eventId ? { eventID: String(eventId) } : undefined);
+    if (window.gtag && GADS_LABEL[name]) {
+      const g = { send_to: GADS_ID + '/' + GADS_LABEL[name] };
+      if (name === 'Purchase') {
+        g.value = (data && data.value) || 0;
+        g.currency = (data && data.currency) || 'USD';
+        if (eventId) g.transaction_id = String(eventId);
+      }
+      window.gtag('event', 'conversion', g);
+    }
+  }
+
+  function loadGoogle() {
+    const t = document.createElement('script');
+    t.async = true;
+    t.src = 'https://www.googletagmanager.com/gtag/js?id=' + GADS_ID;
+    document.head.appendChild(t);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', GADS_ID);
   }
 
   function load() {
@@ -33,6 +56,7 @@
     }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     window.fbq('init', PIXEL_ID);
     window.fbq('track', 'PageView');
+    loadGoogle();
     ready = true;
     const page = PRODUCT_PAGES[location.pathname.replace(/\/+$/, '') || '/'];
     if (page) send('ViewContent', page);
@@ -69,7 +93,7 @@
     bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9999;max-width:360px;padding:12px 14px;'
       + 'background:#111;color:#ddd;border:1px solid #333;border-radius:8px;font:13px/1.45 system-ui,sans-serif;'
       + 'box-shadow:0 6px 24px rgba(0,0,0,.4)';
-    bar.innerHTML = 'We use Meta\'s pixel to see which of our ads work. <a href="/privacy/" style="color:#49CC85">Privacy</a>'
+    bar.innerHTML = 'We use Meta and Google ad tags to see which of our ads work. <a href="/privacy/" style="color:#49CC85">Privacy</a>'
       + '<div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">'
       + '<button type="button" data-v="no" style="background:none;color:#aaa;border:1px solid #444;border-radius:6px;padding:5px 10px;cursor:pointer">No thanks</button>'
       + '<button type="button" data-v="yes" style="background:#49CC85;color:#000;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600">Allow</button></div>';

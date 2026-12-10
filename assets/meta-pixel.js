@@ -8,6 +8,12 @@
    Google Ads gets the same two conversions: StartTrial -> "FXD trial download", Purchase -> "CRS purchase". */
 (function () {
   'use strict';
+  // Ad links carry a discount code (?code=LAUNCH20): keep it for this visit so the checkout on /pricing
+  // fills it in (fx-devices/buy.js reads the same key). Not tracking, so it runs whatever the consent.
+  try {
+    const promo = new URLSearchParams(location.search).get('code');
+    if (promo) sessionStorage.setItem('crs-promo-code', promo.slice(0, 40));
+  } catch (_) {}
   const PIXEL_ID = '4159077324310098';
   const GADS_ID = 'AW-819123957';  // Google Ads account 392-654-8149
   const GADS_LABEL = { StartTrial: 'mTdsCP_AlMkdEPWty4YD', Purchase: 'OoTACILBlMkdEPWty4YD' };

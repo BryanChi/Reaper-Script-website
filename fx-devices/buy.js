@@ -104,7 +104,18 @@
   }
   codeForm.addEventListener('submit', async e => {
     e.preventDefault();
-    const c = codeIn.value.trim();
+    applyCode(codeIn.value.trim(), false);
+  });
+  // An ad link carries ?code=...: keep it for this visit (so it still applies after moving to /pricing)
+  // and fill it in for the products it fits. A code that doesn't fit this product is dropped quietly.
+  const PROMO_KEY = 'crs-promo-code';
+  const urlCode = new URLSearchParams(location.search).get('code');
+  try { if (urlCode) sessionStorage.setItem(PROMO_KEY, urlCode.slice(0, 40)); } catch (_) {}
+  let promo = urlCode;
+  try { promo = promo || sessionStorage.getItem(PROMO_KEY); } catch (_) {}
+  if (promo) { codeIn.value = promo; applyCode(promo, true); }
+
+  async function applyCode(c, quiet) {
     code = '';
     setPrice(C.list);
     if (!c) { codeSay(''); return; }
@@ -114,8 +125,10 @@
       code = c;
       setPrice(q.price);
       codeSay(`${q.label}: ${q.percent}% off applied.`, 'ok');
-    } catch (err) { codeSay(err.message, 'bad'); }
-  });
+    } catch (err) {
+      if (quiet) { codeIn.value = ''; codeSay(''); } else codeSay(err.message, 'bad');
+    }
+  }
 
   copyBtn.addEventListener('click', () => {
     const k = keyEl.textContent;

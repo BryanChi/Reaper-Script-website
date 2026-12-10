@@ -11,6 +11,13 @@ const DISCOUNTS = [
 		hash: '62c564a13404c3adcfc7b6e7615209ecb37422be9f0f210566dc845f4f2535b6', // EARLYTESTERS
 		percent: 40,
 		products: null // null = every product
+	},
+	{
+		id: 'launch20',
+		label: 'Launch offer',
+		hash: 'a89336d2c5389b6a44d78fe6418cb98953693da633a179f487df8e9a40c258ea', // the FXD launch ads code
+		percent: 20,
+		products: ['fx-devices']
 	}
 ];
 

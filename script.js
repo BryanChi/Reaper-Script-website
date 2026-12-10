@@ -1382,6 +1382,7 @@
 					const product = (productEl && productEl.value) || 'vertical-fx-list';
 					const res = await postJson('/api/trial/start', { email, product, accessToken: await getAccessToken() });
 					const expiry = prettyExpiry(res.expiresAt);
+					if (window.crsTrack) window.crsTrack('StartTrial', { content_ids: [product], content_name: product, value: 0, currency: 'USD', predicted_ltv: product === 'fxd-effects' ? 59 : product === 'fx-devices' ? 93 : 89 });
 					setText(trialMessage, res.message + (expiry ? ` · Expires: ${expiry}` : ''));
 					setBadge(res.status, expiry ? `Expires on ${expiry}` : 'Trial created.');
 					// Refresh status panel
@@ -1734,6 +1735,7 @@
 					showError(createError);
 					throw new Error(json.error || 'create failed');
 				}
+				if (window.crsTrack) window.crsTrack('InitiateCheckout', { content_ids: ['vertical-fx-list'], content_name: 'Vertical FX List', content_type: 'product', value: Number(document.getElementById('priceAmount')?.textContent) || 89, currency: 'USD' });
 				return json.id;
 			},
 			// PayPal approved the payment; the server takes it and issues the key
@@ -1755,6 +1757,7 @@
 					return;
 				}
 				hideLoadingState();
+				if (window.crsTrack) window.crsTrack('Purchase', { content_ids: ['vertical-fx-list'], content_name: 'Vertical FX List', content_type: 'product', value: Number(document.getElementById('priceAmount')?.textContent) || 89, currency: 'USD' }, data.orderID);
 				const msg = 'Payment received. Your license key is ready.';
 				setText(licenseMessage, msg);
 				setBadge('active', msg);

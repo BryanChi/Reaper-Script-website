@@ -8,7 +8,7 @@ const DISCOUNTS = [
 	{
 		id: 'early-testers',
 		label: 'Early testers',
-		hash: '62c564a13404c3adcfc7b6e7615209ecb37422be9f0f210566dc845f4f2535b6', // EARLYTESTERS
+		hash: '62c564a13404c3adcfc7b6e7615209ecb37422be9f0f210566dc845f4f2535b6',
 		percent: 40,
 		products: null // null = every product
 	}

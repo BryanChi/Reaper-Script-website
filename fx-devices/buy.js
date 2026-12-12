@@ -121,7 +121,7 @@
     if (!c) { codeSay(''); return; }
     codeSay('Checking…');
     try {
-      const q = await api({ action: 'quote', product: C.product, code: c });
+      const q = await api({ action: 'quote', product: C.product, code: c, accessToken: await accessToken(), linkCode });
       code = c;
       setPrice(q.price);
       codeSay(`${q.label}: ${q.percent}% off applied.`, 'ok');
@@ -140,7 +140,7 @@
     host.textContent = '';
     window.paypal.Buttons({
       style: { layout: 'vertical', color: 'white', shape: 'rect', label: 'pay', height: 48 },
-      createOrder: () => api({ action: 'create', product: C.product, code }).then(j => {
+      createOrder: async () => api({ action: 'create', product: C.product, code, accessToken: await accessToken(), linkCode }).then(j => {
         track('InitiateCheckout', { content_ids: [C.product], content_name: C.name, content_type: 'product', value: Number(priceEl.textContent) || Number(C.list), currency: 'USD' });
         return j.id;
       }, err => {

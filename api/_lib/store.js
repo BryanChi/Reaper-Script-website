@@ -231,6 +231,22 @@ async function trialUsed(email, productInput) {
 	return !error && !!data;
 }
 
+// Whether this email started a trial of this product, or of one whose license it takes, before cutoffMs
+// (for discounts kept only for earlier trial users). A row without a start time is an old one: counts.
+async function trialStartedBefore(email, productInput, cutoffMs) {
+	const normalized = normalizeEmail(email);
+	const product = normalizeProduct(productInput);
+	if (!normalized || !product) return false;
+	const ids = [product].concat((PRODUCTS[product] && PRODUCTS[product].acceptsLicenseOf) || []);
+	const early = t => {
+		const start = t && (t.started_at || t.startedAt || t.created_at);
+		return !!t && (!start || new Date(start).getTime() < cutoffMs);
+	};
+	if (!supabase) return ids.some(id => early(getMemoryStore().trials[memTrialId(normalized, id)]));
+	const { data, error } = await supabase.from('trials').select('*').eq('email', normalized).in('product', ids);
+	return !error && !!data && data.some(early);
+}
+
 // An FXD Effects trial for an email that already had FX Devices' (see acceptedTrial): that one, while
 // it runs (its key unlocks FXD Effects), else none
 function trialFromElsewhere(t) {
@@ -1379,6 +1395,7 @@ module.exports = {
 	pollLink,
 	startTrial,
 	trialUsed,
+	trialStartedBefore,
 	activateLicense,
 	issuePurchaseLicense,
 	emailFromAccessToken,

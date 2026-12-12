@@ -1645,6 +1645,13 @@
 		} catch (_) { return null; }
 	}
 	buyLinkCode();
+	// Signed in? The server uses it for the key's email, and for a code kept only for earlier trial users
+	async function buyAccessToken() {
+		try {
+			const { data: sess } = supabaseClient ? await supabaseClient.auth.getSession() : { data: null };
+			return sess?.session?.access_token || null;
+		} catch (_) { return null; }
+	}
 
 	async function sendPaymentToBackend({ orderId, accessToken }) {
 		const payload = { orderId, accessToken, linkCode: buyLinkCode() };
@@ -1689,7 +1696,7 @@
 				const resp = await fetch('/api/paypal/webhook', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'quote', product: 'vertical-fx-list', code })
+					body: JSON.stringify({ action: 'quote', product: 'vertical-fx-list', code, accessToken: await buyAccessToken(), linkCode: buyLinkCode() })
 				});
 				const json = await resp.json().catch(() => ({}));
 				if (!resp.ok || !json.ok) {
@@ -1727,7 +1734,7 @@
 				const resp = await fetch('/api/paypal/webhook', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ action: 'create', product: 'vertical-fx-list', code: discountCode })
+					body: JSON.stringify({ action: 'create', product: 'vertical-fx-list', code: discountCode, accessToken: await buyAccessToken(), linkCode: buyLinkCode() })
 				});
 				const json = await resp.json().catch(() => ({}));
 				if (!resp.ok || !json.id) {

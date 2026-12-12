@@ -10,7 +10,10 @@ const DISCOUNTS = [
 		label: 'Early testers',
 		hash: '62c564a13404c3adcfc7b6e7615209ecb37422be9f0f210566dc845f4f2535b6', // EARLYTESTERS
 		percent: 40,
-		products: null // null = every product
+		products: null, // null = every product
+		// Promotion ended 2026-12-12 (bryan): the code now works only for an email that had a free trial
+		// of the product (or of one whose license it takes) started before this time
+		trialsBefore: '2026-12-12T12:06:16Z'
 	},
 	{
 		id: 'launch20',
@@ -47,4 +50,16 @@ function priceFor(product, discount) {
 	return (Math.round(list * (100 - pct)) / 100).toFixed(2);
 }
 
-module.exports = { findDiscount, discountById, priceFor };
+// A discount kept only for earlier trial users (trialsBefore): whether this email may use it. hadTrialBefore
+// is store.trialStartedBefore. Returns null when it may, else the reason to show the buyer.
+async function discountRefusal(discount, product, email, hadTrialBefore) {
+	if (!discount || !discount.trialsBefore) return null;
+	const cutoff = new Date(discount.trialsBefore).getTime();
+	const when = new Date(cutoff).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+	const ended = `The ${discount.label} offer has ended. It still works for people who started a free trial before ${when}`;
+	if (!email) return `${ended}: sign in on this site (or buy from REAPER's sign-in page) with the email your trial uses.`;
+	if (await hadTrialBefore(email, product, cutoff)) return null;
+	return `${ended}, and ${email} has no trial from before then.`;
+}
+
+module.exports = { findDiscount, discountById, priceFor, discountRefusal };

@@ -1,12 +1,13 @@
 const crypto = require('crypto');
-const { issuePurchaseLicense, emailFromAccessToken, normalizeEmail, normalizeProduct, linkEmailForPurchase } = require('../_lib/store');
+const { issuePurchaseLicense, emailFromAccessToken, normalizeEmail, normalizeProduct, linkEmailForPurchase, trialStartedBefore } = require('../_lib/store');
 const PRODUCTS = require('../_lib/products');
-const { findDiscount, discountById, priceFor } = require('../_lib/discounts');
+const { findDiscount, discountById, priceFor, discountRefusal } = require('../_lib/discounts');
 const { buildPurchaseEmail, sendEmail } = require('../_lib/purchase-email');
 
 // One route, three steps (Vercel's function limit keeps it to one file):
-//   { action: 'quote', product, code }   -> the price, with a discount code if it's valid
-//   { action: 'create', product, code }  -> creates the PayPal order here, so the browser can't set the price
+//   { action: 'quote', product, code, accessToken?, linkCode? }   -> the price, with a discount code if it's valid
+//   { action: 'create', product, code, accessToken?, linkCode? }  -> creates the PayPal order here, so the browser can't set the price
+// (accessToken / linkCode say who is buying, for a code kept only for earlier trial users)
 //   { orderId }                          -> captures the approved order and issues the key
 // Everything that decides whether a key is issued (paid, how much, for which script, to whom) is read
 // back from PayPal with the account's secret, so a made-up request can't get a key.
@@ -61,12 +62,17 @@ function parseCustomId(customId) {
 	return { product, discount: discount && sigOk ? discount : null, badDiscount: !discount || !sigOk };
 }
 
-function quote(body) {
+async function quote(body) {
 	const product = normalizeProduct(body.product);
 	if (!product || !PRODUCTS[product].price) return { status: 400, json: { ok: false, error: 'Unknown product' } };
 	const code = String(body.code || '').trim();
 	const discount = code ? findDiscount(code, product) : null;
 	if (code && !discount) return { status: 400, json: { ok: false, error: "That code isn't valid for " + PRODUCTS[product].name } };
+	if (discount && discount.trialsBefore) {
+		const email = (body.linkCode ? await linkEmailForPurchase(body.linkCode, product) : null) || await emailFromAccessToken(body.accessToken);
+		const refusal = await discountRefusal(discount, product, email, trialStartedBefore);
+		if (refusal) return { status: 400, json: { ok: false, error: refusal } };
+	}
 	return { status: 200, product, discount, json: {
 		ok: true, product, listPrice: PRODUCTS[product].price, price: priceFor(product, discount),
 		percent: discount ? discount.percent : 0, label: discount ? discount.label : null
@@ -106,7 +112,7 @@ module.exports = async function handler(req, res) {
 	const body = req.body || {};
 
 	if (body.action === 'quote' || body.action === 'create') {
-		const q = quote(body);
+		const q = await quote(body);
 		if (q.status !== 200 || body.action === 'quote') return res.status(q.status).json(q.json);
 		try {
 			const token = await paypalToken();

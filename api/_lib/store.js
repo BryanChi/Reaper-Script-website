@@ -1378,6 +1378,47 @@ function downloadStamp(licenseKey) {
 }
 
 // the Supabase client (service role), or null when the site runs without one
+// One-time discount codes (discounts.js singleUse): which PayPal order used each one
+function memRedemptions() {
+	const m = getMemoryStore();
+	m.discountRedemptions = m.discountRedemptions || {};
+	return m.discountRedemptions;
+}
+
+// The order that used this code, or null. Throws when the table can't be read, so a one-time code
+// never works twice because of a database error.
+async function discountRedemption(discountId) {
+	if (!supabase) return memRedemptions()[discountId] || null;
+	const { data, error } = await supabase.from('discount_redemptions').select('*').eq('discount_id', discountId).maybeSingle();
+	if (error) throw new Error('Could not check the code: ' + error.message);
+	return data || null;
+}
+
+// Marks a one-time code as used by this order. true when it's this order's (now or already), false when
+// another order has it.
+async function claimDiscount(discountId, orderId, email, product) {
+	if (!supabase) {
+		const m = memRedemptions();
+		if (!m[discountId]) m[discountId] = { discount_id: discountId, order_id: orderId, email, product };
+		return m[discountId].order_id === orderId;
+	}
+	const { error } = await supabase.from('discount_redemptions').insert({ discount_id: discountId, order_id: orderId, email: email || null, product: product || null });
+	if (!error) return true;
+	const row = await discountRedemption(discountId);
+	if (row) return row.order_id === orderId;
+	throw new Error('Could not use the code: ' + error.message);
+}
+
+// Gives a code back when the payment it was claimed for didn't go through
+async function releaseDiscount(discountId, orderId) {
+	if (!supabase) {
+		const m = memRedemptions();
+		if (m[discountId] && m[discountId].order_id === orderId) delete m[discountId];
+		return;
+	}
+	await supabase.from('discount_redemptions').delete().eq('discount_id', discountId).eq('order_id', orderId);
+}
+
 function db() {
 	return supabase;
 }
@@ -1396,6 +1437,9 @@ module.exports = {
 	startTrial,
 	trialUsed,
 	trialStartedBefore,
+	discountRedemption,
+	claimDiscount,
+	releaseDiscount,
 	activateLicense,
 	issuePurchaseLicense,
 	emailFromAccessToken,

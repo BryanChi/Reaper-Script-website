@@ -115,19 +115,36 @@
   try { promo = promo || sessionStorage.getItem(PROMO_KEY); } catch (_) {}
   if (promo) { codeIn.value = promo; applyCode(promo, true); }
 
+  // Codes stack: a new code goes on top of the one already applied (the server says which ones combine).
+  // If the two can't go together, the new one replaces the old one when it works on its own.
+  const splitCodes = s => String(s || '').split(/[,+;&]/).map(x => x.trim()).filter(Boolean);
+  const norm = s => s.toUpperCase().replace(/[\s-]+/g, '');
+  let stackable = [];
   async function applyCode(c, quiet) {
-    code = '';
-    setPrice(C.list);
-    if (!c) { codeSay(''); return; }
+    const had = splitCodes(code);
+    const typed = splitCodes(c);
+    if (!typed.length) { code = ''; stackable = []; setPrice(C.list); codeSay(''); return; }
+    const typedN = typed.map(norm);
+    const stacked = had.filter(h => !typedN.includes(norm(h))).concat(typed);
+    // had codes that stack (from the last answer, in order) stay when the new one replaces the rest
+    const keep = had.filter((h, i) => stackable[i] && !typedN.includes(norm(h))).concat(typed);
+    const tries = [stacked, keep, typed].filter((t, i, all) => all.findIndex(x => x.join() === t.join()) === i);
     codeSay('Checking…');
-    try {
-      const q = await api({ action: 'quote', product: C.product, code: c, accessToken: await accessToken(), linkCode });
-      code = c;
-      setPrice(q.price);
-      codeSay(`${q.label}: ${q.percent}% off applied.`, 'ok');
-    } catch (err) {
-      if (quiet) { codeIn.value = ''; codeSay(''); } else codeSay(err.message, 'bad');
+    let lastErr = null;
+    for (const t of tries) {
+      try {
+        const q = await api({ action: 'quote', product: C.product, code: t.join(', '), accessToken: await accessToken(), linkCode });
+        code = t.join(', ');
+        stackable = (q.discounts || []).length === t.length ? q.discounts.map(d => !!d.stackable) : [];
+        codeIn.value = code;
+        setPrice(q.price);
+        const ds = q.discounts || [];
+        codeSay(ds.length > 1 ? `${ds.map(d => `${d.label} ${d.percent}%`).join(' + ')} stacked: ${q.percent}% off applied.` : `${(ds[0] && ds[0].label) || q.label}: ${q.percent}% off applied.`, 'ok');
+        return;
+      } catch (err) { lastErr = err; }
     }
+    if (had.length) codeIn.value = code;
+    if (quiet) { if (!had.length) codeIn.value = ''; codeSay(''); } else codeSay(lastErr.message, 'bad');
   }
 
   copyBtn.addEventListener('click', () => {

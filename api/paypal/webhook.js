@@ -1,11 +1,12 @@
 const crypto = require('crypto');
-const { issuePurchaseLicense, emailFromAccessToken, normalizeEmail, normalizeProduct, linkEmailForPurchase, trialStartedBefore } = require('../_lib/store');
+const { issuePurchaseLicense, emailFromAccessToken, normalizeEmail, normalizeProduct, linkEmailForPurchase, trialStartedBefore, discountRedemption, claimDiscount, releaseDiscount } = require('../_lib/store');
 const PRODUCTS = require('../_lib/products');
-const { findDiscount, discountById, priceFor, discountRefusal } = require('../_lib/discounts');
+const { findDiscounts, discountsByIds, priceFor, discountRefusal } = require('../_lib/discounts');
 const { buildPurchaseEmail, sendEmail } = require('../_lib/purchase-email');
 
 // One route, three steps (Vercel's function limit keeps it to one file):
-//   { action: 'quote', product, code, accessToken?, linkCode? }   -> the price, with a discount code if it's valid
+//   { action: 'quote', product, code, accessToken?, linkCode? }   -> the price, with discount codes if they're valid
+//      (code may hold several, "EARLYTESTERS, FXD15-..."; stackable ones multiply on top of the other)
 //   { action: 'create', product, code, accessToken?, linkCode? }  -> creates the PayPal order here, so the browser can't set the price
 // (accessToken / linkCode say who is buying, for a code kept only for earlier trial users)
 //   { orderId }                          -> captures the approved order and issues the key
@@ -46,8 +47,9 @@ async function fetchOrder(orderId, token) {
 	return r.json;
 }
 
-// custom_id is "product", or "product|discount-id|sig" for an order this server made with a valid code.
-// The sig means an order made elsewhere with the browser SDK can't claim a discount.
+// custom_id is "product", or "product|discount-id|sig" for an order this server made with a valid code
+// ("product|id1+id2|sig" for stacked codes). The sig means an order made elsewhere with the browser SDK
+// can't claim a discount.
 function discountSig(product, discountId) {
 	return crypto.createHmac('sha256', process.env.PAYPAL_CLIENT_SECRET || '').update(`discount:${product}|${discountId}`).digest('hex').slice(0, 20);
 }
@@ -56,26 +58,40 @@ function parseCustomId(customId) {
 	const [productPart, discountId, sig] = String(customId || '').split('|');
 	const product = normalizeProduct(productPart);
 	if (!product) return { product: null };
-	if (!discountId) return { product, discount: null };
-	const discount = discountById(discountId, product);
+	if (!discountId) return { product, discounts: [] };
+	const discounts = discountsByIds(discountId, product);
 	const sigOk = !!sig && !!process.env.PAYPAL_CLIENT_SECRET && sig === discountSig(product, discountId);
-	return { product, discount: discount && sigOk ? discount : null, badDiscount: !discount || !sigOk };
+	return { product, discounts: discounts && sigOk ? discounts : [], badDiscount: !discounts || !sigOk };
 }
 
 async function quote(body) {
 	const product = normalizeProduct(body.product);
 	if (!product || !PRODUCTS[product].price) return { status: 400, json: { ok: false, error: 'Unknown product' } };
-	const code = String(body.code || '').trim();
-	const discount = code ? findDiscount(code, product) : null;
-	if (code && !discount) return { status: 400, json: { ok: false, error: "That code isn't valid for " + PRODUCTS[product].name } };
-	if (discount && discount.trialsBefore) {
-		const email = (body.linkCode ? await linkEmailForPurchase(body.linkCode, product) : null) || await emailFromAccessToken(body.accessToken);
-		const refusal = await discountRefusal(discount, product, email, trialStartedBefore);
-		if (refusal) return { status: 400, json: { ok: false, error: refusal } };
+	const found = findDiscounts(body.codes || body.code, product, PRODUCTS[product].name);
+	if (found.error) return { status: 400, json: { ok: false, error: found.error } };
+	const discounts = found.discounts;
+	let email;
+	for (const discount of discounts) {
+		if (discount.trialsBefore) {
+			if (email === undefined) email = (body.linkCode ? await linkEmailForPurchase(body.linkCode, product) : null) || await emailFromAccessToken(body.accessToken);
+			const refusal = await discountRefusal(discount, product, email, trialStartedBefore);
+			if (refusal) return { status: 400, json: { ok: false, error: refusal } };
+		}
+		if (discount.singleUse) {
+			try {
+				if (await discountRedemption(discount.id)) return { status: 400, json: { ok: false, error: `The ${discount.label} code has already been used. It works for one purchase only.` } };
+			} catch (err) {
+				return { status: 503, json: { ok: false, error: err.message } };
+			}
+		}
 	}
-	return { status: 200, product, discount, json: {
-		ok: true, product, listPrice: PRODUCTS[product].price, price: priceFor(product, discount),
-		percent: discount ? discount.percent : 0, label: discount ? discount.label : null
+	const price = priceFor(product, discounts);
+	const list = Number(PRODUCTS[product].price);
+	return { status: 200, product, discounts, json: {
+		ok: true, product, listPrice: PRODUCTS[product].price, price,
+		percent: discounts.length ? Math.round((1 - Number(price) / list) * 100) : 0,
+		label: discounts.length ? discounts.map(d => `${d.label} ${d.percent}%`).join(' + ') : null,
+		discounts: discounts.map(d => ({ label: d.label, percent: d.percent, stackable: !!d.stackable }))
 	} };
 }
 
@@ -114,6 +130,7 @@ module.exports = async function handler(req, res) {
 	if (body.action === 'quote' || body.action === 'create') {
 		const q = await quote(body);
 		if (q.status !== 200 || body.action === 'quote') return res.status(q.status).json(q.json);
+		const ids = q.discounts.map(d => d.id).join('+');
 		try {
 			const token = await paypalToken();
 			const r = await paypalApi('/v2/checkout/orders', token, { method: 'POST', body: {
@@ -122,8 +139,8 @@ module.exports = async function handler(req, res) {
 				application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Cool Reaper Scripts' },
 				purchase_units: [{
 					amount: { currency_code: 'USD', value: q.json.price },
-					description: `${PRODUCTS[q.product].name} for REAPER - License with 2 years of updates` + (q.discount ? ` (${q.discount.label} ${q.discount.percent}% off)` : ''),
-					custom_id: q.product + (q.discount ? `|${q.discount.id}|${discountSig(q.product, q.discount.id)}` : '')
+					description: `${PRODUCTS[q.product].name} for REAPER - License with 2 years of updates` + (q.discounts.length ? ` (${q.json.label} off)` : ''),
+					custom_id: q.product + (q.discounts.length ? `|${ids}|${discountSig(q.product, ids)}` : '')
 				}]
 			} });
 			if (!r.ok || !r.json.id) throw new Error('PayPal could not create the order: ' + (r.json.message || r.status));
@@ -145,10 +162,22 @@ module.exports = async function handler(req, res) {
 		order = await fetchOrder(orderId, token);
 		// Orders the server created are approved in the browser and captured here
 		if (order.status === 'APPROVED') {
+			// A one-time code is taken for this order before the money moves, so two orders can't both use it
+			const pre = parseCustomId(order.purchase_units?.[0]?.custom_id);
+			const once = (pre.discounts || []).filter(d => d.singleUse);
+			const claimed = [];
+			for (const d of once) {
+				if (!await claimDiscount(d.id, orderId, normalizeEmail(order.payer?.email_address), pre.product)) {
+					for (const c of claimed) await releaseDiscount(c.id, orderId);
+					return res.status(409).json({ ok: false, error: `The ${d.label} code was just used for another purchase, so this payment was not taken. Remove the code and try again.` });
+				}
+				claimed.push(d);
+			}
 			const cap = await paypalApi(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, token, {
 				method: 'POST', body: {}, headers: { 'PayPal-Request-Id': 'capture-' + orderId }
 			});
 			if (!cap.ok && cap.json.details?.[0]?.issue !== 'ORDER_ALREADY_CAPTURED') {
+				for (const c of claimed) await releaseDiscount(c.id, orderId);
 				return res.status(402).json({ ok: false, error: 'PayPal could not take the payment: ' + (cap.json.details?.[0]?.description || cap.json.message || cap.status) });
 			}
 			order = await fetchOrder(orderId, token);
@@ -165,7 +194,7 @@ module.exports = async function handler(req, res) {
 	}
 
 	// Which script was bought, and with which discount (the order's custom_id); none = Vertical FX List
-	const { product, discount, badDiscount } = parseCustomId(unit.custom_id);
+	const { product, discounts, badDiscount } = parseCustomId(unit.custom_id);
 	if (!product) {
 		return res.status(400).json({ ok: false, error: 'Unknown product' });
 	}
@@ -176,7 +205,7 @@ module.exports = async function handler(req, res) {
 
 	const amount = capture.amount?.value || unit.amount?.value;
 	const currency = capture.amount?.currency_code || unit.amount?.currency_code;
-	const price = PRODUCTS[product].price && priceFor(product, discount);
+	const price = PRODUCTS[product].price && priceFor(product, discounts);
 	if (currency !== 'USD' || !price || Number(amount) + 1e-9 < Number(price)) {
 		console.error('PayPal amount mismatch:', { orderId, product, amount, currency, price });
 		return res.status(402).json({ ok: false, error: `The amount paid doesn't match the ${productName} price` });

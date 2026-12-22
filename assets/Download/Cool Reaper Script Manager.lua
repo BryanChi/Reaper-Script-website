@@ -87,7 +87,7 @@
 
 local r = reaper
 
-local VERSION = '3.20.1'
+local VERSION = '3.20.2'
 local SITE = 'https://www.coolreaperscripts.com'
 local API = SITE .. '/api/scripts'
 local VERIFY_URL = SITE .. '/api/license/verify'

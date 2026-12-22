@@ -1,11 +1,13 @@
 -- @description Cool Reaper Script Manager
--- @version 3.20.1
+-- @version 3.20.2
 -- @author bryan
 -- @about
 --   Installs, updates and licenses Cool Reaper Scripts (Vertical FX List, FX Devices, its plugins and
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
+--   3.20.2: FX Devices can bring its FXD UI extension (macOS, Windows, Linux) into REAPER's UserPlugins
+--          folder, once a release ships it; the install message then says to restart REAPER.
 --   3.20.1: after updating FX Devices while it's open, a popup offers to restart it (1.0 beta 17 and
 --          later; older ones are asked to close and reopen it). Other scripts say to rerun them.
 --   3.20.0: install several at once: tick the cards you want and click Install selected at the top,
@@ -2343,6 +2345,14 @@ local function FinishInstall(job)
       -- (FX Devices gets a popup for it instead, BG.RestartPopup)
       main and Exists(main) and p.id ~= 'fx-devices'
         and ('If ' .. p.name .. ' is open, close it and run it again to use the new version.') or nil,
+      -- a REAPER extension this install put in UserPlugins (FX Devices' FXD UI): REAPER loads it at start
+      (function()
+        for _, item in ipairs(job.queue) do
+          if item.path:find('^UserPlugins/') and item.path:find('reaper_[^/]*%.' .. Platform().ext .. '$') then
+            return 'Restart REAPER to load the FXD UI extension that came with it.'
+          end
+        end
+      end)(),
       'Update it later in ' .. p.name .. '\'s settings > Scripts and updates.',
     }, note = skipped }
   else

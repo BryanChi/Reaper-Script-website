@@ -162,6 +162,17 @@ module.exports = async function handler(req, res) {
 		order = await fetchOrder(orderId, token);
 		// Orders the server created are approved in the browser and captured here
 		if (order.status === 'APPROVED') {
+			// Validate the order before claiming a discount or capturing payment.
+			const unit = order.purchase_units?.[0] || {};
+			const check = parseCustomId(unit.custom_id);
+			if (!check.product) return res.status(400).json({ ok: false, error: 'Unknown product' });
+			if (check.badDiscount) return res.status(400).json({ ok: false, error: 'The discount on this order is not valid' });
+			const amount = unit.amount?.value;
+			const currency = unit.amount?.currency_code;
+			const price = PRODUCTS[check.product].price && priceFor(check.product, check.discounts);
+			if (currency !== 'USD' || !price || !Number.isFinite(Number(amount)) || Number(amount) + 1e-9 < Number(price)) {
+				return res.status(402).json({ ok: false, error: `The amount of this order doesn't match the ${PRODUCTS[check.product].name} price` });
+			}
 			// A one-time code is taken for this order before the money moves, so two orders can't both use it
 			const pre = parseCustomId(order.purchase_units?.[0]?.custom_id);
 			const once = (pre.discounts || []).filter(d => d.singleUse);

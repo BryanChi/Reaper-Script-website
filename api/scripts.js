@@ -10,7 +10,7 @@
 //   action=download  -> one file's bytes
 //   action=layouts / layout -> FX Devices' plugin layouts published between releases (layoutsAction)
 //   action=layout-generate / layout-share / layout-job / param-blacklist / community-layouts / community-layout
-//                    -> FX Devices' community layouts, made with Claude (_lib/community-layouts.js)
+//                    -> FX Devices' community layouts, made with ChatGPT (_lib/community-layouts.js)
 // Every download needs a license or trial key that verifies (a free trial is enough; free products
 // like Prism EQ need none; FX Devices' own JSFX take FX Devices' key), so the repos can be private and each copy can be traced: the main
 // script of every download carries a code naming the key it was downloaded with

@@ -20,7 +20,7 @@ create table if not exists community_layouts (
 create index if not exists community_layouts_plugin on community_layouts (plugin, status, version desc);
 create index if not exists community_layouts_status on community_layouts (status, created_at desc);
 
--- each generate / review Claude runs: for the job FX Devices polls, the per-license limits and the daily budget
+-- each generate / review ChatGPT runs: for the job FX Devices polls, the per-license limits and the daily budget
 create table if not exists community_layout_jobs (
 	id uuid primary key default gen_random_uuid(),
 	kind text not null,              -- generate | share

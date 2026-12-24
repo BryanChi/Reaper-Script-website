@@ -77,9 +77,9 @@ module.exports = {
 		// isn't optional. A release without a platform's build just installs FX Devices there (the
 		// include matches nothing); FX Devices' own include and routes on any other platform.
 		platforms: {
-			mac: fxdWithMacros('CLAP/macOS/', 'FXD Macros.clap/'),
-			win64: fxdWithMacros('CLAP/Windows/', 'FXD Macros.clap'),
-			linux: fxdWithMacros('CLAP/Linux/', 'FXD Macros.clap'),
+			mac: fxdWithMacros('CLAP/macOS/', 'FXD Macros.clap/', 'UserPlugins/macOS/'),
+			win64: fxdWithMacros('CLAP/Windows/', 'FXD Macros.clap', 'UserPlugins/Windows/'),
+			linux: fxdWithMacros('CLAP/Linux/', 'FXD Macros.clap', 'UserPlugins/Linux/'),
 			default: {}
 		}
 	},
@@ -166,13 +166,20 @@ module.exports = {
 };
 
 // FX Devices with the FXD Macros CLAP of one platform (dir: CLAP/<platform>/ in FX Devices' repo; file:
-// the bundle folder on macOS, one file on Windows and Linux) into the user's CLAP folder
-function fxdWithMacros(dir, file) {
+// the bundle folder on macOS, one file on Windows and Linux) into the user's CLAP folder, and the FXD UI
+// REAPER extension (ext: UserPlugins/<platform>/ in the repo, from "Native Plugins/stage.sh": the
+// binary, reaper_fxd_ui.dylib / reaper_fxd_ui-x64.dll / reaper_fxd_ui-x86_64.so, and its "FXD UI"
+// folder) into REAPER's UserPlugins, where REAPER loads it from its next start. Until a release has
+// that folder (the extension is held by "Native Plugins/FXD UI/.no-release") the include matches
+// nothing. Any Script Manager from 3 takes it (a plain path in the resource folder); on Windows a
+// loaded DLL is moved aside to .old and replaced (PlaceDownload).
+function fxdWithMacros(dir, file, ext) {
 	return {
-		include: ['BryanChi_FX_Devices/', dir + file],
+		include: ['BryanChi_FX_Devices/', dir + file, ext],
 		routes: [
 			{ from: 'BryanChi_FX_Devices/FXD JSFXs/', to: 'Effects/FX Devices/BryanChi_FX_Devices/FXD JSFXs/' },
-			{ from: dir, to: '{CLAP}/' }
+			{ from: dir, to: '{CLAP}/' },
+			{ from: ext, to: 'UserPlugins/' }
 		]
 	};
 }

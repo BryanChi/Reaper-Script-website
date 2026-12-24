@@ -344,7 +344,7 @@
 								<th>Plugin</th>
 								<th>Creator</th>
 								<th>Status</th>
-								<th>Claude's review</th>
+								<th>ChatGPT's review</th>
 								<th>Rating</th>
 								<th>Shared</th>
 								<th>Code</th>
@@ -1008,7 +1008,7 @@
 			currentEditId = null;
 		}
 
-		// FX Devices community layouts: Claude's review, and approve / reject / unpublish
+		// FX Devices community layouts: ChatGPT's review, and approve / reject / unpublish
 		function loadLayouts() {
 			const tbody = document.getElementById('layoutsBody');
 			fetch('/api/admin?action=community-list', { headers: { 'Authorization': `Bearer ${adminToken}` } })
@@ -1016,7 +1016,7 @@
 				.then(data => {
 					if (!data.ok) { showMessage(data.error || 'Failed to load layouts', 'error'); return; }
 					document.getElementById('layoutSpend').textContent =
-						`Claude spend: $${data.spent.today.toFixed(2)} today, $${data.spent.month.toFixed(2)} in the last 30 days`;
+						`Layout API spend: $${data.spent.today.toFixed(2)} today, $${data.spent.month.toFixed(2)} in the last 30 days`;
 					if (!data.layouts.length) {
 						tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">No shared layouts yet</td></tr>';
 						return;

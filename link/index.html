@@ -125,7 +125,7 @@ input {
   <!-- linked, no license on this account -->
   <section id="v-none" hidden>
     <h1>No <span class="pname"></span> license on this account</h1>
-    <p><b class="who"></b> has no <span class="pname"></span> license or trial yet. Start a trial or buy a license here and REAPER picks it up while it's waiting.</p>
+    <p id="none-text"><b class="who"></b> has no <span class="pname"></span> license or trial yet. Start a trial or buy a license here and REAPER picks it up while it's waiting.</p>
     <button class="btn go" id="trial" type="button">Start a 30-day free trial</button>
     <a class="btn" id="buy" href="/pricing" target="_blank" rel="noopener">Buy a license</a>
     <p class="small">Bought it with another email? <button class="linkbtn switch" type="button">Use a different account</button></p>
@@ -199,9 +199,16 @@ input {
       var buy = BUY[info.product] || '/pricing';
       var hash = buy.indexOf('#') >= 0 ? buy.slice(buy.indexOf('#')) : '';
       $('buy').href = buy.replace(/#.*$/, '') + '?link=' + encodeURIComponent(info.userCode) + hash;
+      if (res.trialUsed) trialOver();
       show('none');
       watchForLicense();
     }
+  }
+
+  // this account's free trial is over (or FX Devices' trial, which included FXD Effects): no new one
+  function trialOver() {
+    $('trial').style.display = 'none';
+    $('none-text').textContent = 'The free trial on this account has ended. Buy a license here and REAPER picks it up while it\'s waiting.';
   }
 
   // While "No license on this account" shows (buying in another tab), look again now and then, so
@@ -326,6 +333,7 @@ input {
       if (!s) { show('signin'); return; }
       return api('link-trial', { code: info.userCode, accessToken: s.access_token }).then(function (res) {
         if (!res.ok) { msg(res.error || 'Couldn\'t start the trial.', 'err'); return; }
+        if (res.status === 'expired') { trialOver(); return; }
         clearPending();
         $('done-text').textContent = 'Your 30-day trial has started. Go back to REAPER, ' + info.productName + ' activates on its own in a few seconds. You can close this tab.';
         show('done');

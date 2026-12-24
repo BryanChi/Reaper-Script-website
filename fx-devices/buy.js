@@ -93,6 +93,8 @@
   const priceEl = $('price');
   const wasEl = $('was');
   const codeSay = (text, cls) => { codeMsg.textContent = text || ''; codeMsg.className = 'buy-code-msg' + (cls ? ' ' + cls : ''); };
+  // Meta ads measurement (assets/meta-pixel.js; does nothing when it isn't on the page or is off)
+  const track = (name, data, id) => { if (window.crsTrack) window.crsTrack(name, data, id); };
   const setPrice = p => { priceEl.textContent = String(p).replace(/\.00$/, ''); wasEl.hidden = p === C.list; };
   async function api(body) {
     const resp = await fetch('/api/paypal/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -102,18 +104,48 @@
   }
   codeForm.addEventListener('submit', async e => {
     e.preventDefault();
-    const c = codeIn.value.trim();
-    code = '';
-    setPrice(C.list);
-    if (!c) { codeSay(''); return; }
-    codeSay('Checking…');
-    try {
-      const q = await api({ action: 'quote', product: C.product, code: c });
-      code = c;
-      setPrice(q.price);
-      codeSay(`${q.label}: ${q.percent}% off applied.`, 'ok');
-    } catch (err) { codeSay(err.message, 'bad'); }
+    applyCode(codeIn.value.trim(), false);
   });
+  // An ad link carries ?code=...: keep it for this visit (so it still applies after moving to /pricing)
+  // and fill it in for the products it fits. A code that doesn't fit this product is dropped quietly.
+  const PROMO_KEY = 'crs-promo-code';
+  const urlCode = new URLSearchParams(location.search).get('code');
+  try { if (urlCode) sessionStorage.setItem(PROMO_KEY, urlCode.slice(0, 40)); } catch (_) {}
+  let promo = urlCode;
+  try { promo = promo || sessionStorage.getItem(PROMO_KEY); } catch (_) {}
+  if (promo) { codeIn.value = promo; applyCode(promo, true); }
+
+  // Codes stack: a new code goes on top of the one already applied (the server says which ones combine).
+  // If the two can't go together, the new one replaces the old one when it works on its own.
+  const splitCodes = s => String(s || '').split(/[,+;&]/).map(x => x.trim()).filter(Boolean);
+  const norm = s => s.toUpperCase().replace(/[\s-]+/g, '');
+  let stackable = [];
+  async function applyCode(c, quiet) {
+    const had = splitCodes(code);
+    const typed = splitCodes(c);
+    if (!typed.length) { code = ''; stackable = []; setPrice(C.list); codeSay(''); return; }
+    const typedN = typed.map(norm);
+    const stacked = had.filter(h => !typedN.includes(norm(h))).concat(typed);
+    // had codes that stack (from the last answer, in order) stay when the new one replaces the rest
+    const keep = had.filter((h, i) => stackable[i] && !typedN.includes(norm(h))).concat(typed);
+    const tries = [stacked, keep, typed].filter((t, i, all) => all.findIndex(x => x.join() === t.join()) === i);
+    codeSay('Checking…');
+    let lastErr = null;
+    for (const t of tries) {
+      try {
+        const q = await api({ action: 'quote', product: C.product, code: t.join(', '), accessToken: await accessToken(), linkCode });
+        code = t.join(', ');
+        stackable = (q.discounts || []).length === t.length ? q.discounts.map(d => !!d.stackable) : [];
+        codeIn.value = code;
+        setPrice(q.price);
+        const ds = q.discounts || [];
+        codeSay(ds.length > 1 ? `${ds.map(d => `${d.label} ${d.percent}%`).join(' + ')} stacked: ${q.percent}% off applied.` : `${(ds[0] && ds[0].label) || q.label}: ${q.percent}% off applied.`, 'ok');
+        return;
+      } catch (err) { lastErr = err; }
+    }
+    if (had.length) codeIn.value = code;
+    if (quiet) { if (!had.length) codeIn.value = ''; codeSay(''); } else codeSay(lastErr.message, 'bad');
+  }
 
   copyBtn.addEventListener('click', () => {
     const k = keyEl.textContent;
@@ -125,7 +157,10 @@
     host.textContent = '';
     window.paypal.Buttons({
       style: { layout: 'vertical', color: 'white', shape: 'rect', label: 'pay', height: 48 },
-      createOrder: () => api({ action: 'create', product: C.product, code }).then(j => j.id, err => {
+      createOrder: async () => api({ action: 'create', product: C.product, code, accessToken: await accessToken(), linkCode }).then(j => {
+        track('InitiateCheckout', { content_ids: [C.product], content_name: C.name, content_type: 'product', value: Number(priceEl.textContent) || Number(C.list), currency: 'USD' });
+        return j.id;
+      }, err => {
         say(`Could not start the checkout: ${err.message}`, true);
         throw err;
       }),
@@ -138,6 +173,7 @@
           say(`The key didn't arrive: ${err.message}. If PayPal charged you, email us with PayPal order ${data.orderID} and we'll send it.`, true);
           return;
         }
+        track('Purchase', { content_ids: [C.product], content_name: C.name, content_type: 'product', value: Number(priceEl.textContent) || Number(C.list), currency: 'USD' }, data.orderID);
         codeForm.hidden = true;
         codeSay('');
         showKey(json);

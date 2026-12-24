@@ -1,0 +1,127 @@
+[size=5][b]FX Devices 1.0 beta 20 is out: 212 new plugin layouts[/b][/size]
+
+Hi all, a new update is up. Update through the Cool Reaper Script Manager as usual, and the What's New window shows the details the first time you start it.
+
+212 more plugins now get their own FX Devices layout. Each one is laid out like the plugin's own window, with every control readable in the chain. A selection is pictured below.
+
+[size=4][b]Plugins with a new layout[/b][/size]
+[list]
+[*][b]Minimal Audio[/b]: Cluster Delay, Flex Chorus, Fuse Compressor, Formant, Evoke, Squash, Swarm Reverb, Ripple Phaser, Poly Flanger, Lucid, Hybrid Filter, Morph EQ, Rift Feedback Lite, Rift Filter Lite, EPROM Memory Rites
+[*][b]FabFilter[/b]: Simplon, Micro, One, Timeless 2, Volcano 2
+[*][b]Waves[/b]: SSL E-Channel, SSL G-Channel, SSLEQ, API-550A, API-550B, API-560, L1, L2, L3 UltraMaximizer, C1, C4, CLA-3A, MV2, RVox, RComp, RBass, RDeEsser, RVerb, REQ 6, RChannel, Renaissance Axx, Vocal Rider, PuigChild 670, PuigTec MEQ5, Center, Doubler2, S1 Imager, MaxxBass, Vitamin, Kramer VC, Infected Mushroom Pusher, Clarity Vx DeReverb Pro, all eight OneKnobs
+[*][b]iZotope[/b]: Neutron 5 and its Equalizer, eight RX 11 modules, Ozone 11 Vintage Limiter and Vintage Tape
+[*][b]MeldaProduction[/b]: around 100 plugins, including the multiband versions
+[*][b]Universal Audio (UADx)[/b]: Pultec EQP-1A, HLF-3C and MEQ-5, Pure Plate, PolyMAX
+[*][b]Plugin Alliance and Unfiltered Audio[/b]: bx_aura, bx_pulsar, SPL De-Esser Dual-Band, SpecOps
+[*][b]Others[/b]: Lunacy BEAM and its single effects, Neural DSP Archetype John Mayer X, TDR Nova, TDR VOS SlickEQ, sonible smart:reverb 2, TAL-Reverb-4, CHOW Tape Model, Cableguys Snapback, Scaler EQ, Devious Machines Duck and Texture, Lese Codec and Sweep, Musik Hack FUEL, Randomachine, WideFire
+[*][b]Instruments[/b]: XLN XO and Life, VPS Avenger, Sugar Bytes Egoist, Dawesome Love, Forever 89 Visco, Beatsurfing RANDOM, Ultra
+[/list]
+
+[size=4][b]Also new[/b][/size]
+[list]
+[*][b]Preset variations[/b]: roll a variation of the preset you're on from the preset menu, set how strong it is and how many parameters it changes, and step back and forth through the ones you rolled. The morph corners can be varied the same way.
+[*][b]Modulate a modulator with MIDI sources[/b]: Velocity, Random, KeyTrack, Pitch Bend and Aftertouch can move a Macro knob or another modulator's settings.
+[*][b]Modulate an amount from the targets list[/b]: arm another modulator and right-drag an amount in the list.
+[*][b]Floating devices move as a group[/b] when they're snapped edge to edge (hold Alt to move one alone), and each project remembers where its floating windows were.
+[*]Gullfoss layout shows its live EQ curve. OTT, Abbey Road Vinyl and MDynamicsMBLarge are closer to the real plugins.
+[*]Serum 2 smart locks also cover the parameters of its FX rack.
+[/list]
+
+[size=4][b]Fixed[/b][/size]
+[list]
+[*]The Wavetable modulator had no effect in FXD Effects and Prism EQ+.
+[*]Prism EQ+ clicked about every 21 seconds with Depth set to Room.
+[*]The mouse cursor could jump or freeze after dragging a knob on macOS.
+[*]Old drawings showed on top of newer layouts of the same plugin.
+[*]FX adder: typing right after opening, Esc and scrolling work as expected.
+[/list]
+
+[size=4][b]Minimal Audio[/b][/size]
+
+[b]Fuse Compressor[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Fuse-Compressor.png[/img]
+
+[b]Flex Chorus[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Flex-Chorus.png[/img]
+
+[b]Evoke[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Evoke.png[/img]
+
+[size=4][b]FabFilter[/b][/size]
+
+[b]Timeless 2[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Timeless-2.png[/img]
+
+[b]Volcano 2[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Volcano-2.png[/img]
+
+[b]Simplon[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Simplon.png[/img]
+
+[b]One[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-One.png[/img]
+
+[size=4][b]Waves[/b][/size]
+
+[b]SSL E-Channel[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-SSL-E-Channel.png[/img]
+
+[b]PuigChild 670[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-PuigChild-670.png[/img]
+
+[b]API-560[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-API-560.png[/img]
+
+[b]L2[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-L2.png[/img]
+
+[b]RChannel[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-RChannel.png[/img]
+
+[size=4][b]iZotope[/b][/size]
+
+[b]Neutron 5[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Neutron-5.png[/img]
+
+[b]RX 11 De-hum[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-RX-11-De-hum.png[/img]
+
+[size=4][b]MeldaProduction[/b][/size]
+
+[b]MDistortionMB[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-MDistortionMB.png[/img]
+
+[size=4][b]Universal Audio (UADx)[/b][/size]
+
+[b]Pultec EQP-1A[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Pultec-EQP-1A.png[/img]
+
+[b]Pure Plate[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Pure-Plate.png[/img]
+
+[size=4][b]Plugin Alliance and Unfiltered Audio[/b][/size]
+
+[b]bx_aura[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-bx-aura.png[/img]
+
+[b]SpecOps[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-SpecOps.png[/img]
+
+[size=4][b]And more[/b][/size]
+
+[b]TDR Nova[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-TDR-Nova.png[/img]
+
+[b]sonible smart:reverb 2[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-sonible-smart-reverb-2.png[/img]
+
+[b]CHOW Tape Model[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-CHOW-Tape-Model.png[/img]
+
+[b]Cableguys Snapback[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-Cableguys-Snapback.png[/img]
+
+[b]XLN XO[/b]
+[img]https://raw.githubusercontent.com/BryanChi/Reaper-Script-website/43c507af9655c881e5318ba26358350e73532f29/assets/forum/fxd-beta-20/FXD-layout-XLN-XO.png[/img]
+
+If a layout doesn't match your version of a plugin or something looks off, post a screenshot here and I'll fix it.

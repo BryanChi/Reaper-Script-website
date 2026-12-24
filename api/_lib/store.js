@@ -115,6 +115,10 @@ async function memStartTrial(email, product) {
 
 	const now = Date.now();
 	const existing = store.trials[memTrialId(normalized, product)];
+	if (!existing) {
+		const other = await acceptedTrial(normalized, product);
+		if (other) return trialFromElsewhere(other);
+	}
 	if (existing) {
 		const active = now < existing.expiresAt;
 		return {
@@ -194,6 +198,63 @@ async function memVerifyLicense(licenseKey, deviceId, product) {
 	return { ok: false, status: 'invalid', reason: 'License not found' };
 }
 
+// The trial this email already had of a product whose license this one takes (FXD Effects takes FX
+// Devices'), or null. FX Devices' trial already unlocked FXD Effects, so once it's over FXD Effects
+// gets no fresh trial of its own (bryan, 2026-12-04: when the trial is over and there's no license,
+// the effects stop).
+async function acceptedTrial(email, product) {
+	const also = PRODUCTS[product] && PRODUCTS[product].acceptsLicenseOf;
+	if (!also || !also.length) return null;
+	if (!supabase) {
+		const store = getMemoryStore();
+		for (const id of also) {
+			const t = store.trials[memTrialId(email, id)];
+			if (t) return { product: id, expiresAt: t.expiresAt, licenseKey: t.licenseKey || null };
+		}
+		return null;
+	}
+	const { data, error } = await supabase.from('trials').select('*').eq('email', email).in('product', also);
+	if (error || !data || !data.length) return null;
+	const t = data.sort((a, b) => new Date(b.expires_at).getTime() - new Date(a.expires_at).getTime())[0];
+	return { product: t.product, expiresAt: new Date(t.expires_at).getTime(), licenseKey: t.license_key || null };
+}
+
+// Whether this email has had a trial of this product (or of one whose license it takes): the /link
+// page then offers no "Start a free trial"
+async function trialUsed(email, productInput) {
+	const normalized = normalizeEmail(email);
+	const product = normalizeProduct(productInput);
+	if (!normalized || !product) return false;
+	if (await acceptedTrial(normalized, product)) return true;
+	if (!supabase) return !!getMemoryStore().trials[memTrialId(normalized, product)];
+	const { data, error } = await supabase.from('trials').select('*').eq('email', normalized).eq('product', product).maybeSingle();
+	return !error && !!data;
+}
+
+// Whether this email started a trial of this product, or of one whose license it takes, before cutoffMs
+// (for discounts kept only for earlier trial users). A row without a start time is an old one: counts.
+async function trialStartedBefore(email, productInput, cutoffMs) {
+	const normalized = normalizeEmail(email);
+	const product = normalizeProduct(productInput);
+	if (!normalized || !product) return false;
+	const ids = [product].concat((PRODUCTS[product] && PRODUCTS[product].acceptsLicenseOf) || []);
+	const early = t => {
+		const start = t && (t.started_at || t.startedAt || t.created_at);
+		return !!t && (!start || new Date(start).getTime() < cutoffMs);
+	};
+	if (!supabase) return ids.some(id => early(getMemoryStore().trials[memTrialId(normalized, id)]));
+	const { data, error } = await supabase.from('trials').select('*').eq('email', normalized).in('product', ids);
+	return !error && !!data && data.some(early);
+}
+
+// An FXD Effects trial for an email that already had FX Devices' (see acceptedTrial): that one, while
+// it runs (its key unlocks FXD Effects), else none
+function trialFromElsewhere(t) {
+	if (Date.now() < t.expiresAt && t.licenseKey) return { ok: true, status: 'trial', expiresAt: t.expiresAt, licenseKey: t.licenseKey, message: 'Trial already active' };
+	return { ok: true, status: 'expired', expiresAt: t.expiresAt, licenseKey: null,
+		message: `Your ${productName(t.product)} trial, which included this, has ended` };
+}
+
 async function startTrial(email, productInput) {
 	const normalized = normalizeEmail(email);
 	if (!normalized) return { ok: false, error: 'Email required' };
@@ -249,6 +310,11 @@ async function startTrial(email, productInput) {
 			licenseKey: licenseKey,
 			message: active ? 'Trial already active' : 'Trial expired'
 		};
+	}
+
+	if (!trialErr && !trialRow) {
+		const other = await acceptedTrial(normalized, product);
+		if (other) return trialFromElsewhere(other);
 	}
 
 	const licenseKey = generateLicenseKey();
@@ -1136,7 +1202,8 @@ async function confirmLink(userCodeInput, accessToken) {
 	if (!usable && new Date(row.expires_at).getTime() < Date.now() + LINK_BUY_TTL_MS) {
 		await updateLinkRow(row, { expires_at: iso(Date.now() + LINK_BUY_TTL_MS) });
 	}
-	return { ok: true, email, product, productName: productName(product), hasLicense: usable, licenseStatus: lic.status || 'inactive' };
+	return { ok: true, email, product, productName: productName(product), hasLicense: usable, licenseStatus: lic.status || 'inactive',
+		trialUsed: usable ? false : await trialUsed(email, product) };
 }
 
 // From the /link page when the account has no license yet: starts the trial for the signed-in
@@ -1311,6 +1378,47 @@ function downloadStamp(licenseKey) {
 }
 
 // the Supabase client (service role), or null when the site runs without one
+// One-time discount codes (discounts.js singleUse): which PayPal order used each one
+function memRedemptions() {
+	const m = getMemoryStore();
+	m.discountRedemptions = m.discountRedemptions || {};
+	return m.discountRedemptions;
+}
+
+// The order that used this code, or null. Throws when the table can't be read, so a one-time code
+// never works twice because of a database error.
+async function discountRedemption(discountId) {
+	if (!supabase) return memRedemptions()[discountId] || null;
+	const { data, error } = await supabase.from('discount_redemptions').select('*').eq('discount_id', discountId).maybeSingle();
+	if (error) throw new Error('Could not check the code: ' + error.message);
+	return data || null;
+}
+
+// Marks a one-time code as used by this order. true when it's this order's (now or already), false when
+// another order has it.
+async function claimDiscount(discountId, orderId, email, product) {
+	if (!supabase) {
+		const m = memRedemptions();
+		if (!m[discountId]) m[discountId] = { discount_id: discountId, order_id: orderId, email, product };
+		return m[discountId].order_id === orderId;
+	}
+	const { error } = await supabase.from('discount_redemptions').insert({ discount_id: discountId, order_id: orderId, email: email || null, product: product || null });
+	if (!error) return true;
+	const row = await discountRedemption(discountId);
+	if (row) return row.order_id === orderId;
+	throw new Error('Could not use the code: ' + error.message);
+}
+
+// Gives a code back when the payment it was claimed for didn't go through
+async function releaseDiscount(discountId, orderId) {
+	if (!supabase) {
+		const m = memRedemptions();
+		if (m[discountId] && m[discountId].order_id === orderId) delete m[discountId];
+		return;
+	}
+	await supabase.from('discount_redemptions').delete().eq('discount_id', discountId).eq('order_id', orderId);
+}
+
 function db() {
 	return supabase;
 }
@@ -1327,6 +1435,11 @@ module.exports = {
 	linkStartTrial,
 	pollLink,
 	startTrial,
+	trialUsed,
+	trialStartedBefore,
+	discountRedemption,
+	claimDiscount,
+	releaseDiscount,
 	activateLicense,
 	issuePurchaseLicense,
 	emailFromAccessToken,

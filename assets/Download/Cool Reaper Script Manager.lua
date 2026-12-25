@@ -1,11 +1,12 @@
 -- @description Cool Reaper Script Manager
--- @version 3.20.2
+-- @version 3.21.0
 -- @author bryan
 -- @about
 --   Installs, updates and licenses Cool Reaper Scripts (Vertical FX List, FX Devices, its plugins and
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
+--   3.21.0: opt in to FX Devices Early Access and switch back to public releases.
 --   3.20.2: FX Devices can bring its FXD UI extension (macOS, Windows, Linux) into REAPER's UserPlugins
 --          folder, once a release ships it; the install message then says to restart REAPER.
 --   3.20.1: after updating FX Devices while it's open, a popup offers to restart it (1.0 beta 17 and
@@ -87,7 +88,7 @@
 
 local r = reaper
 
-local VERSION = '3.20.2'
+local VERSION = '3.21.0'
 local SITE = 'https://www.coolreaperscripts.com'
 local API = SITE .. '/api/scripts'
 local VERIFY_URL = SITE .. '/api/license/verify'
@@ -1528,12 +1529,45 @@ local function DateText(ms) return ms and os.date('%d %b %Y', math.floor(ms / 10
 -- the license's updates ended before the newest release came out
 local function NeedsRenewal(p) return p.releases[1] ~= nil and not Included(p.releases[1]) end
 
+-- Keep the unfiltered order so leaving Early Access never queues a downgrade.
+S.earlyAccess = r.GetExtState(EXT, 'fxdEarlyAccess') == '1'
+
+function S.FilterReleases(p)
+  p.releases = {}
+  for _, rel in ipairs(p.catalog) do
+    if (not rel.prerelease or (p.fxdChannel and S.earlyAccess)) and tostring(rel.tag):match('^%a*%d') then
+      p.releases[#p.releases + 1] = rel
+    end
+  end
+  p.choice = NewestIncluded(p) or #p.releases + 1
+  if IsDev(p.installed) and not (p.fxdChannel and p.releasesOnly) then p.choice = #p.releases + 1 end
+end
+
+function S.SetEarlyAccess(on)
+  S.earlyAccess = on
+  r.SetExtState(EXT, 'fxdEarlyAccess', on and '1' or '0', true)
+  for _, p in ipairs(S.products) do
+    if p.fxdChannel then S.FilterReleases(p) end
+  end
+end
+
+function S.Rollback(p)
+  if not p.fxdChannel or S.earlyAccess or not p.installed then return false end
+  local target = p.releases[NewestIncluded(p)]
+  if not target then return false end
+  for _, rel in ipairs(p.catalog) do
+    if rel == target then return false end
+    if rel.tag == p.installed then return rel.prerelease end
+  end
+  return false
+end
+
 local function UpdateAvailable(p)
   local i = NewestIncluded(p)
   local inst, latest = p.installed, i and p.releases[i].tag
   if Parent(p) then return false end
   if not inst or not latest or IsDev(inst) or inst == 'installed' then return false end
-  return inst ~= latest
+  return inst ~= latest and not S.Rollback(p)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1793,22 +1827,17 @@ local function LoadProducts()
     local owner = LicenseOwner(p)
     if owner then
       -- an FX Devices JSFX: FX Devices' license and releases (it ships in them), no requests of its own
-      p.key, p.lic, p.releases, p.branch = owner.key, owner.lic, owner.releases, owner.branch
+      p.key, p.lic, p.catalog, p.branch = owner.key, owner.lic, owner.catalog, owner.branch
     else
       if p.licenseOf then p.key, p.lic = '', { status = 'none' } else CheckLicense(p) end
       -- with the key, the site says which releases the license includes
       local rel = Api(API, { action = 'releases', product = p.id, client = CLIENT, platform = PLATFORM, licenseKey = Owned(p) and p.key or nil })
-      p.releases = {}
-      for _, x in ipairs(rel and rel.releases or {}) do
-        -- version-like tags only ("1.08", "v1.02", "Ver0.9"); a few early releases have none
-        if not x.prerelease and tostring(x.tag):match('^%a*%d') then p.releases[#p.releases + 1] = x end
-      end
+      p.catalog = rel and rel.releases or {}
       p.branch = rel and rel.branch or 'main'
     end
-    -- newest release the license includes, or the development version when there are none
-    p.choice = NewestIncluded(p) or #p.releases + 1
+    p.fxdChannel = p.id == 'fx-devices' or (owner and owner.fxdChannel)
     p.installed = InstalledVersion(p)
-    if p.installed and IsDev(p.installed) then p.choice = #p.releases + 1 end
+    S.FilterReleases(p)
     -- a script with no releases needs a key; show where to put it
     if #p.releases == 0 and not HasValidKey(p) and p.showKey == nil then p.showKey = true end
     S.products[#S.products + 1] = p
@@ -1824,7 +1853,7 @@ end
 
 local function ChosenRef(p)
   local rel = p.releases[p.choice]
-  if rel then return rel.tag, 'Version ' .. rel.tag end
+  if rel then return rel.tag, (rel.prerelease and 'Preview ' or 'Version ') .. rel.tag end
   return p.branch, 'Development version'
 end
 
@@ -2094,6 +2123,10 @@ local function StartInstall(p)
     p.msg = { kind = 'warn', text = dev .. ' is a development checkout (a git folder or a link to one), so the Script Manager won\'t install over it.' }
     return
   end
+  if p.fxdChannel and p.releasesOnly and not p.releases[p.choice] then
+    p.msg = { kind = 'warn', text = 'No eligible release selected. Refresh or choose a version.' }
+    return
+  end
   local ref, label = ChosenRef(p)
   -- every download needs a license or trial key (the site stamps each copy with the key it went to)
   ShareLicense(p)
@@ -2145,6 +2178,22 @@ local function StartInstall(p)
   if not old and next(manifest) then old = manifest end
   local job = { p = p, ref = ref, label = label, queue = queue, images = images, n = 0, failed = {}, unchanged = 0,
     manifest = manifest, hashes = not full and HashFiles(all, manifest) or {}, full = full }
+  if p.id == 'fx-devices' then
+    -- Track only this platform's extension. A public build may predate FXD UI.
+    for _, route in ipairs(p.routes or {}) do
+      if route.to == 'UserPlugins/' then
+        local file = ({ mac = 'reaper_fxd_ui.dylib', win64 = 'reaper_fxd_ui-x64.dll', linux = 'reaper_fxd_ui-x86_64.so' })[PLATFORM]
+        if file then
+          local path = route.from .. file
+          local present = false
+          for _, item in ipairs(all) do if item.path == path then present = true break end end
+          if not present and manifest[path] and not list.truncated then
+            job.retireUI = { path = path, target = TargetFor(p, path), sha = manifest[path] }
+          end
+        end
+      end
+    end
+  end
   -- a file two products share (Prism EQ, which FX Devices ships too) may be there from the other
   -- one: its own sha says whether it's already this version (skipped) or older (updated)
   for _, q in ipairs(S.products) do
@@ -2278,6 +2327,29 @@ function BG.ForwardOldMain(p, main)
   WriteFile(old, BG.ForwardStub(BG.Name(main)))
 end
 
+-- Only park the binary installed by this Manager. Keep local builds and the support folder.
+function S.FinishUI(job)
+  if job.p.id ~= 'fx-devices' or #job.failed > 0 then return end
+  local old = job.retireUI
+  if old and Exists(old.target) then
+    if IsSymlink(old.target) or GitSha(old.target) ~= old.sha then
+      job.uiNote = 'Your local FXD UI extension differs from the installed version. It was left in place.'
+    elseif os.rename(old.target, old.target .. '.disabled-' .. os.time()) then
+      job.manifest[old.path] = nil
+      job.uiNote = 'Restart REAPER to finish switching back to the version without FXD UI.'
+      job.restartUI = true
+    else
+      job.uiNote = 'Could not disable FXD UI. Close REAPER and move the FXD UI binary out of UserPlugins.'
+    end
+  end
+  for _, item in ipairs(job.queue) do
+    if item.path:match('^UserPlugins/[^/]+/reaper_fxd_ui[^/]*%.' .. Platform().ext .. '$') then
+      job.uiNote = 'Restart REAPER to load the FXD UI extension.'
+      job.restartUI = true
+    end
+  end
+end
+
 local function FinishInstall(job)
   if job.images then
     QueueLayoutImages(job)
@@ -2286,6 +2358,7 @@ local function FinishInstall(job)
   local p = job.p
   -- a product without a script (Prism EQ) puts nothing else in its folder
   r.RecursiveCreateDirectory(NativePath(RES .. '/' .. p.installDir), 0)
+  S.FinishUI(job)
   WriteManifest(job)
   local main = MainScriptPath(p)
   if main and Exists(main) then r.AddRemoveReaScript(true, 0, main, true) end
@@ -2296,6 +2369,11 @@ local function FinishInstall(job)
   if #job.failed == 0 then
     if job.ref ~= p.branch then
       WriteFile(InstallPath(p, 'version.txt'), 'release: ' .. job.ref .. '\n')
+    end
+    if p.id == 'fx-devices' then
+      for _, rel in ipairs(p.catalog) do
+        if rel.tag == job.ref then r.SetExtState(EXT, 'fxdPreviewTag', rel.prerelease and job.ref or '', true) break end
+      end
     end
     r.SetExtState(EXT, 'installed_' .. p.id, job.ref ~= p.branch and job.ref or 'development version', true)
   end
@@ -2345,21 +2423,14 @@ local function FinishInstall(job)
       -- (FX Devices gets a popup for it instead, BG.RestartPopup)
       main and Exists(main) and p.id ~= 'fx-devices'
         and ('If ' .. p.name .. ' is open, close it and run it again to use the new version.') or nil,
-      -- a REAPER extension this install put in UserPlugins (FX Devices' FXD UI): REAPER loads it at start
-      (function()
-        for _, item in ipairs(job.queue) do
-          if item.path:find('^UserPlugins/') and item.path:find('reaper_[^/]*%.' .. Platform().ext .. '$') then
-            return 'Restart REAPER to load the FXD UI extension that came with it.'
-          end
-        end
-      end)(),
+      job.uiNote,
       'Update it later in ' .. p.name .. '\'s settings > Scripts and updates.',
     }, note = skipped }
   else
     p.msg = { kind = 'warn', text = ('Installed %d of %d files; %d failed. Install again to retry.\n'):format(#job.queue - #job.failed, #job.queue, #job.failed) .. table.concat(lines, '\n') }
   end
   -- FX Devices open while it was updated: it runs the old version until it starts again
-  if ok and p.id == 'fx-devices' and BG.FxdRunning() then
+  if ok and not job.restartUI and p.id == 'fx-devices' and BG.FxdRunning() then
     S.restartAsk = { ver = job.ref ~= p.branch and job.ref or nil, can = r.GetExtState('FXDEVICES', 'Restartable') == '1' }
   end
   S.job = nil
@@ -2859,7 +2930,7 @@ local function VersionLine(p)
   elseif IsDev(p.installed) then parts[#parts + 1] = 'Installed \194\183 dev build'
   else parts[#parts + 1] = 'Installed \194\183 v' .. p.installed:gsub('^[vV]', '') end
   local latest = Latest(p)
-  if latest then parts[#parts + 1] = 'Latest \194\183 v' .. latest:gsub('^[vV]', '')
+  if latest then parts[#parts + 1] = (p.releases[1].prerelease and 'Latest preview' or 'Latest') .. ' \194\183 v' .. latest:gsub('^[vV]', '')
   else parts[#parts + 1] = 'No release yet' end
   local upto = Owned(p) and p.lic.updatesUntil
   if upto then
@@ -2870,6 +2941,7 @@ end
 
 local function VersionCombo(p, w)
   local _, label = ChosenRef(p)
+  if p.fxdChannel and p.releasesOnly and not p.releases[p.choice] then label = 'Select a release' end
   local preview = p.releases[p.choice] and (label .. (p.choice == 1 and ' (newest)' or '')) or label
   im.SetNextItemWidth(ctx, w)
   im.PushFont(ctx, F.body)
@@ -2878,11 +2950,11 @@ local function VersionCombo(p, w)
       local about = (rel.name or ''):gsub('^v?' .. rel.tag:gsub('%p', '%%%0') .. '%s*[-:]*%s*', '')
       if about:match('^%a*%d[%d%.]*$') then about = '' end -- just the version again
       if #about > 40 then about = about:sub(1, 38) .. '...' end
-      local text = 'Version ' .. rel.tag .. (j == 1 and ' (newest)' or '') .. (about ~= '' and ('  \194\183  ' .. about) or '')
+      local text = (rel.prerelease and 'Preview ' or 'Version ') .. rel.tag .. (j == 1 and ' (newest)' or '') .. (about ~= '' and ('  \194\183  ' .. about) or '')
         .. (Included(rel) and '' or '  (renew to get it)')
       if im.Selectable(ctx, text .. '##' .. j, p.choice == j) then p.choice = j end
     end
-    if not (p.releasesOnly and #p.releases > 0)
+    if not (p.releasesOnly and (p.fxdChannel or #p.releases > 0))
       and im.Selectable(ctx, 'Development version' .. (HasValidKey(p) and '' or '  (needs a key)'), p.choice > #p.releases) then
       p.choice = #p.releases + 1
     end
@@ -2928,6 +3000,7 @@ end
 local function PrimaryAction(p)
   local primary, kind
   if not p.installed then primary, kind = 'Install', 'go'
+  elseif S.Rollback(p) and p.choice == NewestIncluded(p) then primary, kind = 'Restore public', 'ghost'
   elseif UpdateAvailable(p) and p.choice == NewestIncluded(p) then primary, kind = 'Update', 'go'
   elseif IsDev(p.installed) and p.choice > #p.releases then primary, kind = 'Update', 'ghost'
   else primary, kind = 'Reinstall', 'ghost' end
@@ -3048,6 +3121,25 @@ local function ProductCard(p, x, y, w)
   VersionCombo(p, math.max(120, math.min(260, rx - 16 - (ix + 70))))
   if busy then im.EndDisabled(ctx) end
   cy = cy + BTN_H + 4
+
+  if p.id == 'fx-devices' then
+    local locked = busy or S.updateAll ~= nil
+    for _, q in ipairs(S.products) do if q.fxdChannel and q.ask then locked = true end end
+    im.SetCursorScreenPos(ctx, ix, cy + 4)
+    if locked then im.BeginDisabled(ctx) end
+    im.PushFont(ctx, F.body)
+    local changed, on = im.Checkbox(ctx, 'Receive Early Access updates', S.earlyAccess)
+    im.PopFont(ctx)
+    if locked then im.EndDisabled(ctx) end
+    if changed then S.SetEarlyAccess(on) end
+    cy = cy + 32
+    local hint = S.Rollback(p) and 'Choose Restore public to replace your preview with the latest eligible public version.'
+      or 'Try FX Devices previews before public release. Previews may contain bugs.'
+    for _, line in ipairs(Wrap(hint, F.body, iw)) do
+      Txt(dl, F.body, 13, ix, cy, P.ink2, line)
+      cy = cy + 17
+    end
+  end
 
   -- sign-in: the license or free trial comes from the person's account on the site
   if not p.free and (p.showKey or p.link) then

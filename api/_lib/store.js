@@ -905,7 +905,11 @@ async function getLicenseInfo(email, productInput) {
 	return { ok: true, licenseKey: null, status: 'inactive', activations: [] };
 }
 
-const MAX_ACTIVE_DEVICES = 3;
+// Licenses and trials are keyed by normalized email. Keep the owner's address out of source.
+function deviceLimit(email) {
+	const digest = crypto.createHash('sha256').update(normalizeEmail(email)).digest('hex');
+	return digest === '4cdafc5ba43a2962e8a8371c412ec19a72d58aa0ac80ff479cdbf8f039d2afeb' ? 20 : 3;
+}
 
 // The license or trial row behind this key, when it belongs to this email (trial keys activate
 // computers too, or a trial could never pass the device check in the scripts)
@@ -943,6 +947,7 @@ async function activateDevice(email, licenseKey, deviceId) {
 		return { ok: false, error: 'License not found or invalid' };
 	}
 
+	const maxDevices = deviceLimit(normalized);
 	const now = Date.now();
 
 	// Check if device is already activated
@@ -960,38 +965,7 @@ async function activateDevice(email, licenseKey, deviceId) {
 		return { ok: false, error: existErr.message || 'Failed to check device activation' };
 	}
 
-	if (existing) {
-		// Reactivate if inactive
-		if (!existing.active) {
-			// Enforce max active devices before reactivating
-			const { data: activeDevices, error: countErr } = await supabase
-				.from('device_activations')
-				.select('id')
-				.eq('license_key', licenseKey)
-				.eq('active', true)
-				.limit(MAX_ACTIVE_DEVICES + 1);
-
-			if (countErr) {
-				if (isMissingActivationsTable(countErr)) {
-					return { ok: false, error: "Device activations table missing. Create table 'public.device_activations' or disable device tracking." };
-				}
-				return { ok: false, error: countErr.message || 'Failed to check active device count' };
-			}
-
-			if (activeDevices && activeDevices.length >= MAX_ACTIVE_DEVICES) {
-				return { ok: false, error: `License key has reached the maximum of ${MAX_ACTIVE_DEVICES} active devices. Please deactivate a device first.` };
-			}
-
-			const { error: updateErr } = await supabase
-				.from('device_activations')
-				.update({ active: true, activated_at: iso(now) })
-				.eq('id', existing.id);
-			if (updateErr) {
-				return { ok: false, error: updateErr.message || 'Failed to reactivate device' };
-			}
-		}
-		return { ok: true, message: 'Device already activated' };
-	}
+	if (existing?.active) return { ok: true, message: 'Device already activated' };
 
 	// Check how many active devices this license key already has
 	const { data: activeDevices, error: countErr } = await supabase
@@ -999,7 +973,7 @@ async function activateDevice(email, licenseKey, deviceId) {
 		.select('id')
 		.eq('license_key', licenseKey)
 		.eq('active', true)
-		.limit(MAX_ACTIVE_DEVICES + 1);
+		.limit(maxDevices);
 
 	if (countErr) {
 		if (isMissingActivationsTable(countErr)) {
@@ -1009,8 +983,17 @@ async function activateDevice(email, licenseKey, deviceId) {
 	}
 
 	// Enforce max active devices
-	if (activeDevices && activeDevices.length >= MAX_ACTIVE_DEVICES) {
-		return { ok: false, error: `License key has reached the maximum of ${MAX_ACTIVE_DEVICES} active devices. Please deactivate a device first.` };
+	if (activeDevices && activeDevices.length >= maxDevices) {
+		return { ok: false, error: `License key has reached the maximum of ${maxDevices} active devices. Please deactivate a device first.` };
+	}
+
+	if (existing) {
+		const { error: updateErr } = await supabase
+			.from('device_activations')
+			.update({ active: true, activated_at: iso(now) })
+			.eq('id', existing.id);
+		if (updateErr) return { ok: false, error: updateErr.message || 'Failed to reactivate device' };
+		return { ok: true, message: 'Device already activated' };
 	}
 
 	// Create new activation
@@ -1260,7 +1243,7 @@ async function linkEmail(userCodeInput, emailInput) {
 // has no license or trial for this product yet; keeps answering until the link expires).
 // Signing in is the only way a computer gets activated: the script sends its device ID with the
 // poll and the server adds that computer to the account's license before handing over the key.
-// limit = the license already has its 3 computers; keeps answering until the link expires, so
+// limit = the license has reached its device limit; keeps answering until the link expires, so
 // the person can deactivate one on the site and the waiting script carries on.
 async function pollLink(deviceCode, deviceId) {
 	if (!deviceCode) return { ok: false, status: 'invalid', error: 'Device code required' };
@@ -1446,6 +1429,7 @@ module.exports = {
 	verifyLicense,
 	getLicenseInfo,
 	getLicenseOrTrialStatus,
+	deviceLimit,
 	activateDevice,
 	deactivateDevice,
 	normalizeEmail,

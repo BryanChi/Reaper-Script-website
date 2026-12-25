@@ -278,7 +278,7 @@
 			// Device activations section
 			if (res.licenseKey && res.activations && res.activations.length > 0) {
 				html += `<div class="device-activations-section">
-					<div class="device-activations-header">Device Activations (${res.activations.length})</div>
+					<div class="device-activations-header">Device Activations (${res.activations.length} of ${Number(res.deviceLimit) || 3})</div>
 					<div class="device-activations-list">`;
 				
 				res.activations.forEach(function(activation) {
@@ -297,7 +297,7 @@
 				html += `<div class="device-activations-section">
 					<div class="device-activations-header">Device Activations</div>
 					<div class="device-activations-empty">No active device activations.
-					<br><small style="color: #9ca3af; font-size: 10px;">To add a computer, click Sign in with browser in the script or in the Cool Reaper Script Manager (3 computers per license).</small>
+					<br><small style="color: #9ca3af; font-size: 10px;">To add a computer, click Sign in with browser in the script or in the Cool Reaper Script Manager (${Number(res.deviceLimit) || 3} computers per license).</small>
 					</div>
 				</div>`;
 			}

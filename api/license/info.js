@@ -1,4 +1,4 @@
-const { getLicenseInfo, emailFromAccessToken, startLink, linkEmail, linkInfo, confirmLink, linkStartTrial, pollLink } = require('../_lib/store');
+const { deviceLimit, getLicenseInfo, emailFromAccessToken, startLink, linkEmail, linkInfo, confirmLink, linkStartTrial, pollLink } = require('../_lib/store');
 
 // "Sign in with browser" from the scripts lives here too (Vercel Hobby allows 12 functions):
 //   link-start   script -> { deviceCode, userCode, url }    (deviceCode stays in the script)
@@ -62,6 +62,7 @@ module.exports = async function handler(req, res) {
 		status: result.status,
 		expiresAt: result.expiresAt || null,
 		updatesUntil: result.updatesUntil || null,
+		deviceLimit: deviceLimit(email),
 		activations: result.activations || []
 	};
 

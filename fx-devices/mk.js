@@ -217,6 +217,7 @@
     $('#dev-text').textContent = it.text;
     $('#dev-live').hidden = !(it.live && FXD.devices[it.live]);
   });
+  $('#layouts').addEventListener('layoutdemo', e => openLive(e.detail));
   $('#dev-live').addEventListener('click', () => curDev && openLive(curDev.live));
   $$('[data-live]').forEach(b => b.addEventListener('click', () => openLive(b.dataset.live)));
 
@@ -232,7 +233,7 @@
   /* ------------------------------------------------------------ marquee */
   const NAMES = [['Pro-Q 4', 'FabFilter'], ['Pro-C 3', 'FabFilter'], ['Pro-L 2', 'FabFilter'], ['Pro-R 2', 'FabFilter'], ['Wave Shifter', 'Minimal Audio'],
     ['VELA', 'Sonic Digital'], ['Love 2', 'Dawesome'], ['ReaComp'], ['ReaEQ'], ['ReaDelay'], ['ReaVerbate'], ['ReaSynth'], ['Kaleido Chorus'],
-    ['Step Engine'], ['Note Generator'], ['121 community layouts', null, true]];
+    ['Step Engine'], ['Note Generator'], ['Community layouts', null, true]];
   const row = $('#marquee');
   for (let k = 0; k < 2; k++) for (const [n, v, hl] of NAMES) row.append(h('span', { class: hl ? 'hl' : null, 'aria-hidden': k ? 'true' : null }, n, v ? h('small', null, v) : null));
 

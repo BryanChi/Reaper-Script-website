@@ -1,0 +1,18 @@
+# FX Devices gallery
+
+The static site reads `fx-devices/gallery/index.json` and fetches one preview at a time. Browser canvas previews replay drawing operations from the FX Devices smoke host with sample values. Text and drawing primitives are approximations of the native renderer. Native painters use WebP renders. Editor layouts and panels that need unavailable host data use simplified, ordered control maps. Live demos reuse the device registry.
+
+To refresh the catalog on Bryan's Mac, run these commands from the website root with a trusted FX Devices checkout. They use Python, uv, cwebp, the local FXD Effects parameter exporter and existing preview builds. The gallery does not need these dependencies to run.
+
+```sh
+export REAPER_ROOT="$HOME/Library/Application Support/REAPER"
+export FXD_ROOT="$REAPER_ROOT/FX Devices GITHUB/BryanChi-FX-Devices"
+export GALLERY_OUT="$(mktemp -d)"
+uv run --with lupa tools/gallery-draw.py "$FXD_ROOT"
+DUMP_TSV=1 "$FXD_ROOT/Native Plugins/FXD Effects/target/release/examples/dump_defaults" > "$GALLERY_OUT/defaults.tsv"
+uv run --with lupa tools/gallery-draw.py "$FXD_ROOT" --dblclick="$GALLERY_OUT/defaults.tsv"
+python3 tools/build-gallery.py
+node tools/gallery-check.js
+```
+
+The second pass uses the smoke runner's parameter import and stops before the double-click tests. Check the catalog diff for changed names and stale files. Review new previews for incorrect matches, empty controls and unintended text before publishing. The gallery includes scripted layouts and factory editor layouts. Personal presets and downloaded community submissions are excluded.

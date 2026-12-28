@@ -41,6 +41,7 @@
     </a>
     <nav class="nav-links" id="nav-links" aria-label="Sections">
       <a href="#native">Devices</a>
+      <a href="#layouts">Layouts</a>
       <a href="#modulation">Modulation</a>
       <a href="#chain">Signal chain</a>
       <a href="#splitters">Splitters</a>
@@ -140,9 +141,42 @@
         </div>
       </div>
     </div>
-    <div class="wrap also">
-      <p><b>Plus</b> VELA, Love 2, ReaEQ, ReaDelay, ReaVerbate, ReaSynth, FX Devices' own Algorithmic Reverb, and <b>121 community layouts</b> that load by themselves when you add the plugin. Every other plugin gets a clean generic panel you fill with the controls you want.</p>
-    </div>
+    <section class="wrap-wide gallery" id="layouts" aria-labelledby="layout-title">
+      <div class="sub-head">
+        <div><p id="layout-total"></p>
+        <h3 id="layout-title">Browse the layouts</h3></div>
+        <p>Find a plugin or explore by maker. Previews use sample settings and include work in progress. Choose a live demo to try the controls.</p>
+      </div>
+      <div class="layout-tools">
+        <input type="search" id="layout-query" aria-label="Search layouts" placeholder="Find a plugin" autocomplete="off">
+        <select id="layout-maker" aria-label="Maker"><option value="">All makers</option></select>
+        <select id="layout-type" aria-label="Layout type">
+          <option value="">All layouts</option><option value="demo">Live demos</option>
+          <option value="Plugin">Plugin panels</option><option>FX Devices</option><option value="Editor">Layout editor</option>
+        </select>
+        <button type="button" id="layout-reset">Reset</button>
+      </div>
+      <div class="layout-browser">
+        <div id="layout-results" role="group" aria-label="Matching layouts"></div>
+        <div class="layout-view">
+          <div class="layout-caption">
+            <div aria-live="polite"><small id="layout-brand"></small><h4 id="layout-name"></h4></div>
+            <span id="layout-status"></span>
+            <button type="button" aria-label="Previous layout" id="layout-prev">←</button>
+            <button type="button" aria-label="Next layout" id="layout-next">→</button>
+          </div>
+          <div id="layout-panel"></div>
+          <div class="layout-caption"><small id="layout-note"></small>
+            <button type="button" id="layout-expand" hidden>Enlarge</button>
+            <button type="button" id="layout-demo" hidden>Try live demo ↗</button>
+          </div>
+        </div>
+      </div>
+      <dialog id="layout-zoom" aria-labelledby="layout-zoom-title">
+        <header><strong id="layout-zoom-title"></strong><button type="button" id="layout-close">Close</button></header>
+        <div id="layout-zoom-body"></div>
+      </dialog>
+    </section>
   </section>
 
   <!-- ======================================================== 02 modulation -->
@@ -452,5 +486,6 @@
 <script src="/fx-devices/mods.js"></script>
 <script src="/fx-devices/modsq.js"></script>
 <script src="/fx-devices/mk.js"></script>
+<script src="/fx-devices/gallery.js"></script>
 </body>
 </html>

@@ -16,3 +16,7 @@ node tools/gallery-check.js
 ```
 
 The second pass uses the smoke runner's parameter import and stops before the double-click tests. Check the catalog diff for changed names and stale files. Review new previews for incorrect matches, empty controls and unintended text before publishing. The gallery includes scripted layouts and factory editor layouts. Personal presets and downloaded community submissions are excluded.
+
+## After each FXD layout batch
+
+Run `python3 tools/gallery_batch.py "/path/to/FXD Layouts 100"` with the new batch directory, then `node tools/gallery-check.js`. Each verified row of progress.json supplies a slug, name and vendor. Use a clean FXD panel capture at slug/live.png with sample settings. Keep personal data, manufacturer artwork and unverified layouts out of the website. Review the diff and publish only the intended gallery changes. Check the deployed index and new WebP files. Full builds also pick up these batches under REAPER_ROOT.

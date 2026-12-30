@@ -1,5 +1,6 @@
 """Build the website gallery from FXD_ROOT, REAPER_ROOT and gallery-draw.py's output (requires cwebp)."""
 import os, re, json, subprocess, hashlib
+from gallery_batch import accepted
 from pathlib import Path
 
 repo = Path(os.environ['FXD_ROOT'])
@@ -82,6 +83,13 @@ maps={'ReaDelay':'Length|Feedback|Lowpass|Highpass|Pan|Volume','ReaPitch':'Shift
       'FXD Loci':'Room size|Walls|Level|Engine',
       'FXD Murmur':'Pitch|Filter|Envelope|Output','FXD Luthier':'Source|Exciter|Resonator|Output',
       'Noire':'Tonal Shift|Particles Mix|Pianist Volume','BEAM':'Global|Paths|LFO'}
+
+# Use the same verified FXD captures as the incremental gallery updater.
+for manifest in sorted(res.glob('FXD Layouts */progress.json')):
+    if not isinstance(json.loads(manifest.read_text()), list):
+        continue
+    for name, maker, capture in accepted(manifest.parent):
+        makers[name], photos[name] = maker, capture
 
 catalog=[]
 used=set()

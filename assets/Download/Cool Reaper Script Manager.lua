@@ -1,11 +1,12 @@
 -- @description Cool Reaper Script Manager
--- @version 3.21.0
+-- @version 3.22.0
 -- @author bryan
 -- @about
 --   Installs, updates and licenses Cool Reaper Scripts (Vertical FX List, FX Devices, its plugins and
 --   the free Prism EQ) from coolreaperscripts.com. Shows what's installed, what's newer, and which scripts
 --   you own, with a Buy button for the ones you don't. Run it any time to update.
 -- @changelog
+--   3.22.0: uninstall FXD Effects from its Plugins card and keep a backup of the CLAP bundle.
 --   3.21.0: opt in to FX Devices Early Access and switch back to public releases.
 --   3.20.2: FX Devices can bring its FXD UI extension (macOS, Windows, Linux) into REAPER's UserPlugins
 --          folder, once a release ships it; the install message then says to restart REAPER.
@@ -88,7 +89,7 @@
 
 local r = reaper
 
-local VERSION = '3.21.0'
+local VERSION = '3.22.0'
 local SITE = 'https://www.coolreaperscripts.com'
 local API = SITE .. '/api/scripts'
 local VERIFY_URL = SITE .. '/api/license/verify'
@@ -2350,6 +2351,43 @@ function S.FinishUI(job)
   end
 end
 
+-- The macOS installedFile points inside the bundle. Move the entire package, including its resources.
+---@param p table
+function S.UninstallEffects(p)
+  local bundle = '{CLAP}/FXD Effects.clap'
+  local marker = IS_MAC and bundle .. '/Contents/MacOS/FXD Effects' or bundle
+  if p.id ~= 'fxd-effects' or p.kind ~= 'clap' or p.installedFile ~= marker or not p.installed then return end
+  if S.job or S.busy or S.updateAll or p.ask then return end
+
+  local source = ResPath(bundle)
+  local folder = InstallPath(p, 'Uninstalled-' .. os.date('%Y%m%d-%H%M%S'))
+  local target = folder .. SEP .. 'FXD Effects.clap'
+  local prompt = 'Move FXD Effects to a backup folder? After restarting REAPER, existing projects will lose access to every effect in this bundle.\n\n'
+    .. source .. '\n\nBackup folder\n' .. folder
+  if r.ShowMessageBox(prompt, 'Uninstall FXD Effects', 4) ~= 6 then return end
+
+  if Exists(target) then
+    p.msg = { kind = 'err', text = 'That backup already exists. Try again to use a new folder.' }
+    return
+  end
+  r.RecursiveCreateDirectory(folder, 0)
+  local moved, reason = os.rename(source, target)
+  if not moved then
+    p.msg = { kind = 'err', text = 'Could not move FXD Effects. ' .. tostring(reason)
+      .. '\nRestart REAPER with an empty project and try again, or close REAPER and move FXD Effects.clap out of the CLAP folder.' }
+    return
+  end
+
+  r.DeleteExtState(EXT, 'installed_' .. p.id, true)
+  os.remove(ManifestPath(p))
+  os.remove(InstallPath(p, 'version.txt'))
+  p.installed = nil
+  RefreshOnDisk()
+  S.FilterReleases(p)
+  p.msg = { kind = 'ok', title = 'FXD Effects uninstalled', steps = { 'Restart REAPER to finish uninstalling.' },
+    folders = { { label = 'Backup', dir = folder } } }
+end
+
 local function FinishInstall(job)
   if job.images then
     QueueLayoutImages(job)
@@ -3099,6 +3137,14 @@ local function ProductCard(p, x, y, w)
   end
   Mono_Caps(dl, 10, ix, cy + 9, P.ink3, 'Version')
   local rx = ix + iw
+  if p.id == 'fxd-effects' and p.installed then
+    local uw = Btn_W('Uninstall')
+    rx = rx - uw
+    if Btn('##uninstall' .. p.id, 'Uninstall', rx, cy, 'ghost', uw, busy or S.updateAll ~= nil or p.ask ~= nil) then
+      S.UninstallEffects(p)
+    end
+    rx = rx - 8
+  end
   if p.installed and p.mainScript then
     local rw = Btn_W('Run')
     rx = rx - rw

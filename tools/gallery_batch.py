@@ -1,5 +1,7 @@
 """Import approved FXD host previews without rebuilding unrelated gallery entries."""
 import hashlib
+import os
+from gallery_dates import add_dates
 import json
 import re
 import subprocess
@@ -34,6 +36,8 @@ def import_batch(folder):
             uid = hashlib.sha1(('Plugin' + name).encode()).hexdigest()[:12]
             image = f'/fx-devices/gallery/{uid}.webp'
             item = dict(name=name, maker=maker, kind='Plugin', id=uid, image=image)
+            if key in by_name and 'madeAt' in by_name[key]:
+                item['madeAt'] = by_name[key]['madeAt']
             if key in seen or (key in by_name and by_name[key] != item):
                 raise ValueError(f'Review conflicting gallery entry for {name}')
             seen.add(key)
@@ -43,6 +47,8 @@ def import_batch(folder):
                             str(capture), '-o', str(Path(tmp) / (uid + '.webp'))], check=True)
         if not seen or len({entry['id'] for entry in catalog}) != len(catalog):
             raise ValueError('Empty batch or duplicate gallery ID')
+        repo = Path(os.environ.get('FXD_ROOT', folder.parent/'FX Devices GITHUB/BryanChi-FX-Devices'))
+        add_dates(catalog, index, repo)
         for img in Path(tmp).glob('*.webp'):
             img.replace(dest / img.name)
         output = Path(tmp) / index.name

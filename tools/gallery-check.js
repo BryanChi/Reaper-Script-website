@@ -10,6 +10,7 @@ const ids = new Set();
 for (const item of records) {
   const { name, id, image, map } = item;
   assert(name && /^[a-f0-9]{12}$/.test(id) && !ids.has(id), name);
+  assert(Number.isFinite(Date.parse(item.madeAt)), 'Missing or invalid creation date for ' + name);
   ids.add(id);
   if (image) {
     assert(image.startsWith('/fx-devices/') && !image.includes('..'), name);

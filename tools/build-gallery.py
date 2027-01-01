@@ -1,6 +1,7 @@
 """Build the website gallery from FXD_ROOT, REAPER_ROOT and gallery-draw.py's output (requires cwebp)."""
 import os, re, json, subprocess, hashlib
 from gallery_batch import accepted
+from gallery_dates import add_dates
 from pathlib import Path
 
 repo = Path(os.environ['FXD_ROOT'])
@@ -138,5 +139,6 @@ for n in re.findall(r'^    "(.+)",', (src/'Functions/Factory Layouts List.lua').
     name=re.sub(r' \([^()]*\)$','',n)
     if norm(name) in used or name in ['FabFilter Pro-L 2','Unfiltered Audio lo-fi-af']:continue
     add(name,n[len(name):].strip(' ()') or makers.get(name,''),'Editor',points=controls(src/'FX Layouts'/(n+'.ini')))
+add_dates(catalog, dest/'index.json', repo)
 put(dest/'index.json',catalog)
 print(len(catalog),'layouts',sum('image' in e for e in catalog),'images',sum('map' in e for e in catalog),'maps')

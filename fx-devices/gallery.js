@@ -88,9 +88,12 @@
     return canvas;
   }
   const normalized = str => str.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const sort = $('#layout-sort');
+  const names = new Intl.Collator(undefined, { numeric:true, sensitivity:'base' });
+  const dates = new Intl.DateTimeFormat(undefined, { year:'numeric', month:'short', day:'numeric' });
   let catalog = [], matches = [], selected, loading;
   async function read(file,signal) {
-    const response = await fetch(path+file+'.json',{signal});
+    const response = await fetch(path+file+'.json',{signal, cache:file === 'index' ? 'no-cache' : 'default'});
     if (!response.ok) throw Error(response.status);
     return response.json();
   }
@@ -114,6 +117,7 @@
     $('#layout-brand').textContent = selected && (selected.maker || selected.kind) || '';
     $('#layout-note').textContent = !selected ? '' : selected.map ? 'Simplified control map' :
       selected.image ? 'Panel preview' : 'Canvas preview';
+    if (selected?.madeLabel) $('#layout-note').textContent += ' · Made ' + selected.madeLabel;
     status.textContent = selected ? (index+1)+' / '+matches.length : '0 results';
     if (!selected) { panel.textContent = 'Try another name or clear the filters.'; return; }
     panel.textContent = 'Loading…';
@@ -142,12 +146,22 @@
     matches = catalog.filter(e => (!maker.value || maker.value === e.maker)
       && (!type.value || (type.value === 'demo' ? e.demo : e.kind === type.value))
       && query.every(term => e.search.includes(term)));
+    const byDate = sort.value === 'newest' || sort.value === 'oldest';
+    if (byDate) {
+      const direction = sort.value === 'newest' ? -1 : 1;
+      matches.sort((a,b) => direction * (a.made - b.made) || names.compare(a.name,b.name));
+    } else if (sort.value === 'name') {
+      matches.sort((a,b) => names.compare(a.name,b.name));
+    }
     results.replaceChildren(...matches.map((entry,i) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = entry.name;
       const tag = document.createElement('small');
       tag.textContent = entry.demo ? 'Try live' : entry.maker || entry.kind;
+      if (byDate && entry.madeLabel) {
+        tag.append(document.createElement('br'), entry.madeLabel);
+      }
       if (entry.demo) tag.className = 'has-demo';
       button.append(tag);
       button.onclick = () => select(i);
@@ -162,12 +176,16 @@
       const featured = ['Efx FRAGMENTS','Diva','Pro Q 4','Crystallizer','BLEASS Granulizer','Omnisphere','ShaperBox 3','Fuse Compressor','FXD Kaleido Chorus'];
       const rank = name => featured.includes(name) ? featured.indexOf(name) : featured.length;
       catalog.sort((a,b) => rank(a.name)-rank(b.name) || a.name.localeCompare(b.name));
-      for (const e of catalog) e.search = normalized(e.maker+' '+e.name);
+      for (const e of catalog) {
+        e.search = normalized(e.maker+' '+e.name);
+        e.made = Date.parse(e.madeAt);
+        if (Number.isFinite(e.made)) e.madeLabel = dates.format(e.made);
+      }
       for (const name of [...new Set(catalog.map(e => e.maker).filter(Boolean))].sort())
         maker.add(new Option(name,name));
       $('#layout-total').textContent = catalog.length + ' layouts';
-      search.oninput = maker.onchange = type.onchange = filter;
-      $('#layout-reset').onclick = () => { maker.value = type.value = search.value = ''; filter(); search.focus(); };
+      search.oninput = maker.onchange = type.onchange = sort.onchange = filter;
+      $('#layout-reset').onclick = () => { sort.value = maker.value = type.value = search.value = ''; filter(); search.focus(); };
       search.onkeydown = e => {
         if (['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
       };

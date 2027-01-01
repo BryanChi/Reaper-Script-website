@@ -20,3 +20,7 @@ The second pass uses the smoke runner's parameter import and stops before the do
 ## After each FXD layout batch
 
 Run `python3 tools/gallery_batch.py "/path/to/FXD Layouts 100"` with the new batch directory, then `node tools/gallery-check.js`. Each verified row of progress.json supplies a slug, name and vendor. Use a clean FXD panel capture at slug/live.png with sample settings. Keep personal data, manufacturer artwork and unverified layouts out of the website. Review the diff and publish only the intended gallery changes. Check the deployed index and new WebP files. Full builds also pick up these batches under REAPER_ROOT.
+
+## Creation dates
+
+The gallery sorts by the first recorded addition of each FXD layout source. Both import paths preserve existing `madeAt` timestamps across preview updates. The importer reads FXD Git history from main and HEAD and uses source file creation time for local-only layouts. For batches outside REAPER_ROOT, set FXD_ROOT to the FX Devices checkout. To fill missing dates without changing previews, set FXD_ROOT and run `python3 tools/gallery_dates.py`, then `node tools/gallery-check.js`.

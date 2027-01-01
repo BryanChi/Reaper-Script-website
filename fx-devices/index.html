@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/fx-devices/core.css">
-<link rel="stylesheet" href="/fx-devices/mk.css">
+<link rel="stylesheet" href="/fx-devices/mk.css?v=made1">
 <link rel="stylesheet" href="/assets/home/more.css">
 <script src="/assets/meta-pixel.js" defer></script>
 </head>
@@ -153,6 +153,12 @@
         <select id="layout-type" aria-label="Layout type">
           <option value="">All layouts</option><option value="demo">Live demos</option>
           <option value="Plugin">Plugin panels</option><option>FX Devices</option><option value="Editor">Layout editor</option>
+        </select>
+        <select id="layout-sort" aria-label="Sort layouts" title="Sort by layout creation date or name">
+          <option value="">Featured</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="name">Name A–Z</option>
         </select>
         <button type="button" id="layout-reset">Reset</button>
       </div>
@@ -486,6 +492,6 @@
 <script src="/fx-devices/mods.js"></script>
 <script src="/fx-devices/modsq.js"></script>
 <script src="/fx-devices/mk.js"></script>
-<script src="/fx-devices/gallery.js"></script>
+<script src="/fx-devices/gallery.js?v=made1"></script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX Devices · Layouts by manufacturer</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#85edce;background:#111518;color:#edf2f5;font:16px/1.45 system-ui,sans-serif}
+body{margin:0 auto;width:min(94%,1440px);padding-bottom:5em}
+header{padding:30px 0 14px}
+header a,b{color:var(--mint);font-weight:750;letter-spacing:.06em;text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,4vw,52px);letter-spacing:-.045em;line-height:1.1;margin:22px 0 10px}
+p,small,output{color:#afbdc4}
+p{margin:6px 0}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:sticky;top:0;z-index:1;background:#111518f7;padding:14px 0;border-bottom:1px solid #354349}
+button,input,select{border:1px solid #455459;border-radius:7px;background:#1c2428;color:inherit;padding:11px;font:inherit;min-width:0}
+button,select{cursor:pointer}
+input{flex:2 1 250px}
+select{flex:1 1 190px;max-width:100%}
+button:hover,button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+output{font-size:14px;min-width:90px}
+h2{display:flex;align-items:center;gap:14px;letter-spacing:.03em;text-transform:uppercase;color:var(--mint);font-size:clamp(17px,2vw,24px);margin:38px 0 18px}
+h2:after{content:'';flex:1;height:1px;background:#354349}
+small{font-size:14px;text-transform:none;font-weight:500;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}
+.card{background:none;border:none;padding:0;text-align:left;font-weight:600}
+.view{display:grid;place-items:center;aspect-ratio:2.15;overflow:hidden;margin-bottom:9px;border-radius:5px;background:#0e1113}
+img,canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.view>*{width:100%;height:100%;min-height:0;min-width:0}
+b{margin-left:10px;font-size:12px}
+.map{display:flex;flex-wrap:wrap;gap:5px;align-content:center;justify-content:center;padding:10px;overflow:auto}
+.map span{background:#233136;border-radius:4px;padding:4px 7px;font-size:13px;color:#d4ede8}
+dialog{background:#111518;color:inherit;border:1px solid #354349;border-radius:12px;max-width:96vw;max-height:95dvh}
+dialog::backdrop{background:#000c}
+dialog div{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:12px}
+dialog img,dialog canvas{max-height:74dvh}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}nav{gap:6px}input{flex-basis:100%}select{flex-basis:40%}nav>*{font-size:14px}output{min-width:0}h2{flex-wrap:wrap}}
+</style>
+<header>
+<a href="/fx-devices">← FX DEVICES</a>
+<h1>Layouts by manufacturer</h1>
+<p>January 2027 collection · NEW marks the 402 additions since the December 28 update.</p>
+<p>Choose a layout to enlarge it. Previews use sample settings. Control maps list parameters.</p>
+</header>
+<nav aria-label="Filter layouts">
+<input id="query" type="search" placeholder="Search plug-ins or manufacturers" aria-label="Search layouts">
+<select id="maker" aria-label="Manufacturer"><option value="">All manufacturers</option></select>
+<button id="fresh" aria-pressed="false">New only</button>
+<output aria-live="polite">Loading…</output>
+</nav>
+<main></main>
+<dialog aria-labelledby="title"><div><strong id="title"></strong><button id="close">Close</button></div><article></article></dialog>
+<script src="/fx-devices/manufacturers/browse.js"></script>
+</html>
